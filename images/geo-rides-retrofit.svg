@@ -70,5 +70,5 @@
   </g>
 
   <text x="130" y="742" font-size="19" fill="#6E7073">Top view, looking down through the board. Concept layout, not to scale.</text>
-  <text x="130" y="768" font-size="19" fill="#6E7073">Exact positions get matched to the teardown before printing.</text>
+  <text x="130" y="768" font-size="19" fill="#6E7073">Layout set after the teardown; positions are approximate.</text>
 </svg>

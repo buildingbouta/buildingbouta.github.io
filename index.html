@@ -62,6 +62,15 @@
   .feature ol{color:var(--muted);margin:0 0 12px 1.3em}
   .feature li{margin-bottom:4px}
   .feature li::marker{font-weight:700;color:var(--c)}
+  .feature.with-gallery{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+  .feature .gallery{grid-column:1/-1}
+  .gallery h4{font-size:1.05rem;margin:4px 0 10px}
+  .gallery .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .gallery figure{margin:0}
+  .gallery figure a{display:block}
+  .feature .gallery img{aspect-ratio:4/3;object-fit:cover}
+  .gallery figcaption{font-size:.85rem;line-height:1.35;color:var(--muted);margin-top:5px}
+  @media (max-width:720px){.gallery .grid{grid-template-columns:repeat(2,1fr);gap:10px}}
   .mission h2{margin-bottom:14px}
   .mission p{margin-bottom:12px;max-width:820px}
   .mission p:last-child{margin-bottom:0}
@@ -270,7 +279,7 @@
         <a class="btn" href="georides/Geo-Rides-booth-kit.zip">Booth kit for Windows (ZIP) &rsaquo;</a>
       </div>
     </div>
-    <div class="feature">
+    <div class="feature with-gallery">
       <div class="shots">
         <a href="images/geo-rides-retrofit.svg"><img src="images/geo-rides-retrofit.svg" width="1200" height="790" loading="lazy" alt="Concept layout of the converted balance board seen from above: a XIAO ESP32-S3 in a printed mount where the power button was, with its USB-C port facing out, and four HX711 amplifier boards on printed brackets in the old battery bay, each wired to one corner load cell"></a>
       </div>
@@ -284,18 +293,33 @@
           <li>A short harness runs from the bay to the XIAO: one data wire per corner, a shared clock, 3.3 V and ground.</li>
           <li>One USB-C cable to the laptop carries power and the readings, so there are no batteries and no Bluetooth.</li>
         </ol>
-        <p>Where the build is at: the board is opened up, the firmware and the game's board test are written, and the first XIAO mount is drafted. Next, I'll measure the openings with calipers, print the mount and the bay brackets, then wire the four corners and test each one before the board closes up.</p>
+        <p>Where the build is at: the board is taken apart and photographed, and the firmware and the game's board test are written. After the teardown I settled the layout: the XIAO goes in the old power button housing, and the four amplifiers go in the battery bay, since the board no longer needs batteries. Next, I'll measure with calipers, print the XIAO mount and the bay brackets, then wire the four corners and test each one before the board closes up.</p>
+      </div>
+      <div class="gallery">
+        <h4>Teardown photos</h4>
+        <div class="grid">
+          <figure><a href="images/georides-teardown/01-teardown.jpg"><img src="images/georides-teardown/01-teardown-sm.jpg" loading="lazy" alt="The balance board taken apart on a table: the grey bottom cover, the open frame, the battery tray, the four feet, and the removed circuit boards and button assembly"></a><figcaption>The teardown: bottom cover, battery tray and the four feet off, with Nintendo's circuit board and the power button assembly out (bottom left).</figcaption></figure>
+          <figure><a href="images/georides-teardown/02-frame.jpg"><img src="images/georides-teardown/02-frame-sm.jpg" loading="lazy" alt="Inside of the balance board showing the steel frame, the corner load cells and their wiring, with a ruler and a small green HX711 board"></a><figcaption>Inside: the steel frame, the four corner load cells and their wires. An HX711 board sits on the ruler for scale.</figcaption></figure>
+          <figure><a href="images/georides-teardown/03-amp-layout.jpg"><img src="images/georides-teardown/03-amp-layout-sm.jpg" loading="lazy" alt="Four small green HX711 amplifier boards resting in the plastic grid of the shell, wired to the load cells"></a><figcaption>The four HX711 amplifier boards laid out in the shell, one per corner.</figcaption></figure>
+          <figure><a href="images/georides-teardown/04-button-board.jpg"><img src="images/georides-teardown/04-button-board-sm.jpg" loading="lazy" alt="The grey power button assembly with its small circuit board, push button and LED, next to a ruler"></a><figcaption>The power button assembly: the button and its blue light on a small board.</figcaption></figure>
+          <figure><a href="images/georides-teardown/05-button-bracket.jpg"><img src="images/georides-teardown/05-button-bracket-sm.jpg" loading="lazy" alt="The power button bracket seen from the inside, with a screw tab at each end, next to a ruler"></a><figcaption>The button bracket and its two screw tabs. This is where the XIAO goes.</figcaption></figure>
+          <figure><a href="images/georides-teardown/06-button-side.jpg"><img src="images/georides-teardown/06-button-side-sm.jpg" loading="lazy" alt="Side view of the grey power button housing next to a ruler"></a><figcaption>The button housing from the side.</figcaption></figure>
+          <figure><a href="images/georides-teardown/07-button-end.jpg"><img src="images/georides-teardown/07-button-end-sm.jpg" loading="lazy" alt="The power button housing held up next to a ruler, showing the LED and light pipe"></a><figcaption>The button housing end-on, with the light pipe.</figcaption></figure>
+          <figure><a href="images/georides-teardown/08-battery-tray.jpg"><img src="images/georides-teardown/08-battery-tray-sm.jpg" loading="lazy" alt="The grey four-AA battery tray with its contacts and a SYNC label, next to a ruler"></a><figcaption>The battery tray: four AA slots and the SYNC hole. This space goes to the amplifier boards.</figcaption></figure>
+          <figure><a href="images/georides-teardown/09-battery-tray-back.jpg"><img src="images/georides-teardown/09-battery-tray-back-sm.jpg" loading="lazy" alt="The back of the grey battery tray with its screw bosses, next to a ruler"></a><figcaption>The battery tray from the back.</figcaption></figure>
+        </div>
       </div>
     </div>
     <div class="feature">
       <div class="shots">
-        <a href="images/rig360-v2-side.png"><img src="images/rig360-v2-side.png" width="1600" height="1025" loading="lazy" alt="Concept render of the assembled stand from the side: a LiDAR cradle on a motor base on a survey tripod, with the battery and a Raspberry Pi box on a slide rail as counterweights"></a>
-        <a href="images/rig360-v2-exploded.png"><img src="images/rig360-v2-exploded.png" width="1600" height="1075" loading="lazy" alt="Concept render of the motor base pulled apart, with numbered parts: cradle, keyed pins, turntable and slide rail, bearing, output pulley, angle sensor, drive belt, stepper motor, controller, printed housing and tripod mount"></a>
+        <a href="images/rig360-v2-motor-drive.png"><img src="images/rig360-v2-motor-drive.png" width="1600" height="1260" loading="lazy" alt="Concept sheet of the motorised drive: side view of the rig on a tripod with a NEMA 17 stepper belted to a toothed ring on the turntable, an ESP32-S3 controller, a start button, a DeWalt 20 V pack and a tablet; a top view of the belt drive with the home magnet at north; and the three run modes: 12-stop sphere, strip and grid"></a>
+        <a href="images/rig360-v2-click-stops.png"><img src="images/rig360-v2-click-stops.png" width="1600" height="1140" loading="lazy" alt="Concept sheet of the manual click stops: a spring plunger in the base pressing a ball into one of 12 V-grooves under the turntable, with top, cut-through and close-up views"></a>
       </div>
       <div>
         <h3>Rig360 version 2: multi-purpose stand</h3>
-        <p>A future concept, still in development. Version 2 turns the click-stop mount into a motorized stand driven by a Raspberry Pi, with one base and swappable tops: the FLIR thermal camera, a phone for regular 360s, and a LiDAR scanner. One stand, three kinds of capture.</p>
-        <p class="caption">Concept renders, not to scale: the stand with the LiDAR top, and the motor base pulled apart. The thermal and phone tops drop onto the same keyed pins. Tap a render to enlarge it.</p>
+        <p>A concept in development for the thermal 360 work. Version 2 makes the rig one platform with two drives: the manual click-stop version stays for anyone to use, and a motorized drive shoots all 12 stops from one button.</p>
+        <p>An ESP32-S3 turns a stepper motor through a belt, a magnet marks north so every ring starts in the same place, and a DeWalt 20 V pack powers it. A tablet app can press the FLIR shutter and check that each photo saved before the rig turns, and a strip mode shoots a building's wall with even overlap.</p>
+        <p class="caption">Concept sheets, not to scale: the motorized drive and its run modes, and the click-stop turntable both drives share. Tap a sheet to enlarge it.</p>
       </div>
     </div>
     <div class="items">
