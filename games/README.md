@@ -1,6 +1,6 @@
 # Science Game Shows
 
-Four editions (STEM, Rock Stars, Deep Dive and STEAM Lab), each with the same four games. Play them at https://buildingbouta.github.io/games/ or download any file and open it in a browser. The guide below was written for the STEM Edition; the other editions work the same way. Question templates for three of the editions are in the `templates` folder.
+Four editions (STEM, Rock Stars, Deep Dive and STEAM Lab), each with the same four games. Play them at https://buildingbouta.github.io/games/ or download any file and open it in a browser. The guide below was written for the STEM Edition; the other editions work the same way. Question templates for all four editions are in the `templates` folder. The STEM Edition templates follow its stricter import rules: every cell must be filled in, all four answer options are required, and there is no Fun Fact column.
 
 ---
 
