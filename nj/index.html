@@ -58,6 +58,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .m-fold { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--paper-line); background: rgba(255,255,255,0.55); color: var(--ink); display: grid; place-items: center; }
 .m-fold svg { width: 18px; height: 18px; transition: transform .2s; } .m-card.folded .m-fold svg { transform: rotate(180deg); }
 .m-card.folded > :not(header) { display: none; }
+.home-link { display: inline-block; padding: 2px 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: 0.06em; color: var(--ink-sub); text-decoration: none; }
+.home-link:hover { color: var(--ink); text-decoration: underline; }
 .m-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
 .m-tabs button { height: 32px; min-width: 0; padding: 0 10px; border-radius: 999px; font-family: var(--font-body); font-weight: 500; font-size: 13px; letter-spacing: 0;
   color: var(--ink); background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(29, 42, 47, 0.22); display: inline-flex; align-items: center; gap: 6px; }
@@ -239,7 +241,7 @@ body.sheet-open .m-sources { right: calc(max(16px, env(safe-area-inset-right, 0p
   <div id="m-labels" aria-hidden="false"></div>
   <div class="m-card" id="m-card">
     <header>
-      <div><span class="m-eb">NJ Geologic Archive · self-study concept build</span><h2 class="m-h">New Jersey, one formation at a time</h2></div>
+      <div><a class="home-link" href="../">&larr; Building Bouta home</a><br><span class="m-eb">NJ Geologic Archive · self-study concept build</span><h2 class="m-h">New Jersey, one formation at a time</h2></div>
       <button class="m-fold" id="m-fold" aria-expanded="true" aria-controls="m-card" title="Fold the card away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
     </header>
     <div class="m-tabs" id="m-tabs" role="tablist" aria-label="Map units"></div>

@@ -56,6 +56,9 @@ body { margin: 0; background: var(--basalt); color: var(--bone); font-family: va
 .eyebrow { font-family: var(--font-display); font-weight: 600; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); }
 .plate h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 5.4vw, 30px); line-height: 1.05; text-wrap: balance; }
 .plate .sub { font-size: 13px; color: var(--bone-dim); }
+.home-link { justify-self: start; padding: 2px 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 13px; letter-spacing: 0.06em; text-decoration: none; color: var(--bone-dim); }
+.home-link:hover { color: var(--bone); text-decoration: underline; }
+.m-card .home-link { color: var(--m-sub); } .m-card .home-link:hover { color: var(--m-ink); }
 .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hint { font-size: 13px; color: var(--bone); background: var(--glass); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px; transition: opacity .6s; }
 .hint.gone { opacity: 0; pointer-events: none; }
@@ -286,6 +289,7 @@ body.map-mode .hud, body.map-mode .sheet, body.map-mode #sphere { display: none 
   <div class="top">
     <div class="tape" aria-hidden="true"><canvas id="tape"></canvas><span class="read" id="read">000° N</span></div>
     <div class="plate">
+      <a class="home-link" href="../">&larr; Building Bouta home</a>
       <span class="eyebrow" id="p-eyebrow">Site</span>
       <h1 id="p-name">Loading</h1>
       <span class="sub"><span id="p-when"></span> · <span class="load" id="load">loading…</span></span>
@@ -329,6 +333,7 @@ body.map-mode .hud, body.map-mode .sheet, body.map-mode #sphere { display: none 
 <div id="map3d">
   <div id="m-labels" aria-hidden="false"></div>
   <div class="m-card" id="m-card">
+    <a class="home-link" href="../">&larr; Building Bouta home</a>
     <span class="m-eb">Hawaiʻi field test · Oct 2026</span>
     <h2 class="m-h">Hawaiian field sites</h2>
     <div class="m-tabs" id="m-tabs" role="tablist" aria-label="Islands"></div>
