@@ -70,9 +70,8 @@
   .feature img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid #E6E2DA}
   .feature h3{font-size:1.35rem;margin-bottom:8px}
   .feature p{color:var(--muted);margin-bottom:12px}
-  .feature .btn{color:var(--c);margin:6px 0 0;text-decoration:none}
-  .feature .btn:hover{background:var(--c);color:#fff;border-color:var(--c)}
-  .mission h2{margin-bottom:14px}
+  .feature .btn{color:var(--c);margin:6px 8px 0 0;text-decoration:none}
+  .feature .btn:hover{background:var(--c);color:#fff;border-color:var(--c)}  .mission h2{margin-bottom:14px}
   .mission p{margin-bottom:12px;max-width:820px}
   .mission p:last-child{margin-bottom:0}
   .back{display:inline-block;margin-top:20px;color:var(--muted);font-size:.95rem}
@@ -232,6 +231,8 @@
         <h3>Rig360 and IR360</h3>
         <p>A 3D-printed, click-stop camera mount and a stitching app that turn a pocket thermal camera into a thermal 360. Each capture spot takes 36 stills across three tilt rings, and the stitched view keeps a temperature reading for every pixel.</p>
         <p>One core, two swappable tops: a thermal top for a FLIR ONE Edge Pro and a phone top for regular 360s. Built during my Environmental Health &amp; Safety internship at Montclair State. Now on version 1.1, with version 2 in the works.</p>
+        <a class="btn" href="rig360/Rig360_v1.1.zip">Download the v1.1 build files (ZIP) &rsaquo;</a>
+        <p class="caption">Print-ready STL files, the OpenSCAD source, print settings and a hardware list with part numbers. Free under the MIT license.</p>
       </div>
     </div>
     <a class="back" href="#home">← Back to home</a>
@@ -265,13 +266,24 @@
         <a class="btn" href="hawaii/">Open the viewer &rsaquo;</a>
       </div>
     </div>
+    <div class="feature">
+      <div class="shots">
+        <a href="georides/geo-rides.html"><img src="images/geo-rides.jpg" width="1206" height="1026" loading="lazy" alt="Six Geo Rides scenes: a lava flow, a glacier, a cave river on an inner tube, a sand sea, the Precambrian and a meadow rill, each with a geology question at the top"></a>
+      </div>
+      <div>
+        <h3>Geo Rides: lean-to-steer geology rides</h3>
+        <p>A ski-style simulator for the Montclair State Geo Club. You stand on a converted Wii Balance Board and lean to steer through seven rides, from a lava flow and a glacier to 4.5 billion years of Earth history, steering through the right answer at geology gates along the way.</p>
+        <p>Where it's at: the game is built and tested. I'm now 3D-printing mount brackets to hold the circuit boards, and an ESP32 board will be built into the balance board and programmed to send its readings up to the game.</p>
+        <p>Want to try it? Play the rides in your browser with the arrow keys, or on a touchscreen by holding the left or right side of the screen to lean.</p>
+        <a class="btn" href="georides/geo-rides.html">Play the rides &rsaquo;</a>
+        <a class="btn" href="georides/Geo-Rides-booth-kit.zip">Booth kit for Windows (ZIP) &rsaquo;</a>
+      </div>
+    </div>
     <div class="items">
       <div class="item"><h3>Rig360 version 2: multi-purpose stand</h3><p>A future concept, still in development. Version 2 turns the click-stop mount into a motorized stand driven by a Raspberry Pi, with one base and swappable tops: the FLIR thermal camera, a phone for regular 360s, and a LiDAR scanner. One stand, three kinds of capture.</p></div>
       <div class="item"><h3>Walk-in 360/180 dome</h3><p>An integration project we're hoping to pull together. A portable, walk-in dome shows linked 360/180 scenes, starting with the Hawaii sites, on a curved screen around a small group, with no headsets. A center tower holds the projector on top and a large trackball "globe roller" at waist height that moves everyone from scene to scene. It's designed to pack down for events.</p></div>
       <div class="item"><h3>Geologic Timescale Kiosk</h3><p>A digital walkthrough of geologic time, from when the Earth formed to the present. It started as an extra-credit project, and I'm refining it into a STEM interface. A tentative collaboration with Professor Melissa Hansen.</p></div>
-      <div class="item"><h3>Elementary STEM 3D Print Lab Interface</h3><p>A concept to put an elementary school's idle 3D printers back to work: a simple, local interface any teacher can run, with training and repair guides, videos included, for that exact equipment. The other half, tying it into classroom lessons, is still being worked out. Professor Melissa Hansen will be working on it with me.</p></div>
-      <div class="item"><h3>Geo Rides</h3><p>A lean-to-steer geology ride. You stand on a converted Wii Balance Board and lean to steer through seven rides on a laptop. The game is built and tested, and the board conversion is on the bench now.</p></div>
-    </div>
+      <div class="item"><h3>Elementary STEM 3D Print Lab Interface</h3><p>A concept to put an elementary school's idle 3D printers back to work: a simple, local interface any teacher can run, with training and repair guides, videos included, for that exact equipment. The other half, tying it into classroom lessons, is still being worked out. Professor Melissa Hansen will be working on it with me.</p></div>    </div>
     <a class="back" href="#home">← Back to home</a>
   </section>
   </div>
@@ -304,7 +316,7 @@
   <div class="mission">
     <h2>How I work</h2>
     <p>I came up through the trades as a machinist, welder and carpenter. Now I'm studying environmental science at Montclair State and pointing all of it at urban systems and sustainable infrastructure.</p>
-    <p>I believe in teaching and sharing knowledge freely. The quiz games and the Buzz Hub are open source, so anyone can use them, change them and pass them on.</p>
+    <p>I believe in teaching and sharing knowledge freely. The quiz games, the Buzz Hub, Geo Rides and the Rig360 build files are open source, so anyone can use them, change them and pass them on.</p>
     <p>Where it makes sense, I keep things simple and standalone. The quiz game shows need no accounts, so once you have them, you own them.</p>
     <p>I use whatever fits the job, whether that's a welder, a GIS platform or AI. I set the constraints, check every result against the real world, and own what goes out under my name.</p>
     <p><strong>Build it. Test it. Share it.</strong></p>
