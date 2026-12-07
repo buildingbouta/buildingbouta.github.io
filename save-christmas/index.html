@@ -106,7 +106,15 @@ body[data-mode=run] #hud{padding-right:calc(max(3vw,16px) + clamp(100px,8.5vw,16
 .bRow figcaption{font-weight:800;font-size:clamp(13px,1.2vw,22px);line-height:1.2}
 .bGo{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .bGo p{display:flex;align-items:center;gap:.6em;font-weight:700;font-size:clamp(15px,1.2vw,22px)}
-#bCount{font-weight:900;font-size:clamp(44px,5vw,96px);line-height:1;color:var(--vis);min-width:1ch}
+#bCount{font-weight:900;font-style:italic;font-size:clamp(34px,3.6vw,64px);line-height:1;color:var(--vis)}
+.bGo p{flex-wrap:wrap;flex:1 1 280px;gap:.35em .6em}
+#bHow{flex-basis:100%;font-weight:700}
+#pause{position:fixed;left:50%;top:58.5%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:12px;z-index:5;pointer-events:none}
+#pause .ring{width:clamp(84px,7.5vw,130px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:rgba(10,20,48,.82);border:6px solid var(--vis);font-weight:900;font-size:clamp(40px,4vw,72px);line-height:1;color:var(--vis)}
+#pause .go{pointer-events:auto;animation:pulse 1s ease-in-out infinite}
+#pause p{margin:0;background:rgba(10,20,48,.82);padding:.45em .9em .35em;border-radius:12px;font-weight:800;font-size:clamp(15px,1.4vw,26px);text-align:center}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#pause .go{animation:none}}
 .rGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(16px,2.6vw,44px);align-items:start}
 .stars{font-size:clamp(44px,5vw,96px);line-height:1;color:var(--vis);letter-spacing:.06em}
 .stars .off{color:rgba(255,255,255,.25)}
@@ -188,9 +196,9 @@ body[data-mode=run] #hud{padding-right:calc(max(3vw,16px) + clamp(100px,8.5vw,16
     <div class="bRow">
       <figure><canvas id="icG" width="160" height="160"></canvas><figcaption id="capG"></figcaption></figure>
       <figure><canvas id="icB" width="160" height="160"></canvas><figcaption id="capB"></figcaption></figure>
-      <figure><canvas id="icQ" width="160" height="160"></canvas><figcaption>Safety gates: steer through the right answer</figcaption></figure>
+      <figure><canvas id="icQ" width="160" height="160"></canvas><figcaption>Safety gates: pause, read, steer to the answer</figcaption></figure>
     </div>
-    <div class="bGo"><p><span id="bCount">4</span><span id="bHow">Hold a pad to lean</span></p><button class="go" id="goBtn">Go</button></div>
+    <div class="bGo"><p><span id="bCount">Ready when you are</span><span id="bHow">Tap Go to start</span></p><button class="go" id="goBtn">Go</button></div>
   </div>
 </section>
 
@@ -201,6 +209,7 @@ body[data-mode=run] #hud{padding-right:calc(max(3vw,16px) + clamp(100px,8.5vw,16
 </div>
 <div id="gate" class="sign" hidden><small>Safety gate ahead: steer through the right answer</small><b id="gQ"></b><div class="gA"><span id="gL"></span><span id="gR"></span></div></div>
 <p id="toast"></p>
+<div id="pause" hidden><div class="ring" id="pRing">3</div><button class="go" id="pGo" hidden>Go</button><p id="pHow">Read the question and lean to your answer</p></div>
 <button class="pad" id="padL" hidden aria-label="Lean left"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg><span>Hold to lean</span></button>
 <button class="reset" id="resetBtn" hidden>&#8634; Reset</button>
 <button class="pad" id="padR" hidden aria-label="Lean right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg><span>Hold to lean</span></button>
@@ -241,7 +250,7 @@ body[data-mode=run] #hud{padding-right:calc(max(3vw,16px) + clamp(100px,8.5vw,16
   <label>Touch pads<select id="sPads"><option value="always">Always show</option><option value="auto">Hide while a board or controller is connected</option></select></label>
   <label class="chk"><input type="checkbox" id="sSound"> Sound</label>
   <div class="row2"><button class="btn" id="sReset">Reset the tree</button><button class="btn" id="sClose">Close</button></div>
-  <p class="note">Board: axis 0 is left and right lean, button 0 is held while someone stands on it. Any standard USB controller also works: stick or d-pad to steer, A to start. Keyboard: arrows to steer, Enter to start, S for this panel. Exit kiosk mode with Alt+F4.</p>
+  <p class="note">Board: axis 0 is left and right lean, axis 1 is front and back lean, button 0 is held while someone stands on it, and button 1 is a quick foot tap. A tap or a forward lean means Go. Any standard USB controller also works: stick or d-pad to steer, A to start. Keyboard: arrows to steer, Enter to start, S for this panel. Exit kiosk mode with Alt+F4.</p>
 </aside>
 
 <script>
@@ -416,7 +425,9 @@ function pollPad(){let gp=null;try{for(const p of (navigator.getGamepads?navigat
  if(inp.id!==gp.id){inp.id=gp.id;onDev()}
  const raw=gp.axes[0]||0;inp.raw=raw;let v=(raw-S.center)*(S.invert?-1:1);const dz=S.dead;v=Math.abs(v)<dz?0:(v-Math.sign(v)*dz)/(1-dz);v=clamp(v*S.sens,-1,1);
  const b=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);if(b(14))v=-1;if(b(15))v=1;inp.gp=v;
- const btn=b(0)||b(1)||b(9);inp.rider=b(0);if(btn&&!inp.btn){poke();ac();act()}inp.btn=btn;
+ const ids=[0,1,2,3,9],now=ids.map(b),prev=inp.prevB||[];inp.rider=b(0);const btn=now.some(Boolean);
+ if(now.some((x,i)=>x&&!prev[i])){poke();ac();act()}inp.prevB=now;inp.btn=btn;
+ inp.fwd=(gp.axes[1]||0)<-.55||b(12);
  if(Math.abs(raw-inp.lastRaw)>.05||btn){poke();inp.lastRaw=raw}}
 function steer(){const t=(inp.R.size?1:0)-(inp.L.size?1:0),k=inp.kR-inp.kL;let s=inp.gp;if(Math.abs(t)>Math.abs(s))s=t;if(Math.abs(k)>Math.abs(s))s=k;return s}
 const boardish=()=>!!inp.id||inp.keys;
@@ -427,7 +438,7 @@ for(const [el,set] of [[$('#padL'),inp.L],[$('#padR'),inp.R]]){
 addEventListener('keydown',e=>{poke();ac();const k=e.key;
  if(k==='ArrowLeft'||k==='a'||k==='A'){inp.kL=1;inp.keys=true;e.preventDefault()}
  else if(k==='ArrowRight'||k==='d'||k==='D'){inp.kR=1;inp.keys=true;e.preventDefault()}
- else if(k==='Enter'||k===' '){e.preventDefault();if(!e.repeat&&$('#setup').hidden)act()}
+ else if(k==='Enter'||k===' '||k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();if(!e.repeat&&$('#setup').hidden)act()}
  else if(k==='s'||k==='S'){if($('#setup').hidden)openSetup()}
  else if(k==='Escape'){if(!$('#setup').hidden)closeSetup();else goTitle()}});
 addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'||k==='A')inp.kL=0;if(k==='ArrowRight'||k==='d'||k==='D')inp.kR=0});
@@ -438,7 +449,7 @@ addEventListener('gamepadconnected',()=>{poke();onDev()});
 addEventListener('gamepaddisconnected',()=>onDev());
 
 /* ---------- game state ---------- */
-let mode='title',R=null,done={},sel=0,hubHold=0,lastMove=0,briefT=0,resultT=0,finaleT=0,toastT=0,hubBurst=null;
+let mode='title',R=null,done={},sel=0,hubHold=0,lastMove=0,briefT=0,fwdT=0,fwdLatch=false,resultT=0,finaleT=0,toastT=0,hubBurst=null;
 const screens={title:$('#title'),hub:$('#hub'),brief:$('#brief'),result:$('#result'),finale:$('#finale')};
 const cards=DEPTS.map((d,i)=>{const b=document.createElement('button');b.className='card sign';b.innerHTML=`<i class="bulb" style="--c:${d.color}"></i><span><b></b><small></small></span><span class="st"></span><i class="cd"></i>`;b.querySelector('b').textContent=d.run;b.querySelector('small').textContent=d.dept;b.addEventListener('click',()=>{if(mode==='hub')startDept(i)});(i<3?$('#colL'):$('#colR')).appendChild(b);return b});
 const starHTML=n=>'★'.repeat(n)+`<span class="off">${'★'.repeat(3-n)}</span>`;
@@ -446,14 +457,14 @@ function renderCards(){let n=0;cards.forEach((b,i)=>{const st=done[DEPTS[i].id]|
  $('#tally').innerHTML=`<b>${n}</b> of 6 teams restored`;hubHint()}
 function hubHint(){$('#hFoot').textContent=hubHold>0?`Starting ${DEPTS[sel].run}… lean to switch teams`:inp.id?'Lean to pick a team, then stand still to ride. Or tap a team.':'Tap a team to ride. Each run relights one color on the tree.'}
 function nextSel(){for(let k=1;k<=6;k++){const i=(sel+k)%6;if(!done[DEPTS[i].id])return i}return sel}
-function show(m){mode=m;document.body.dataset.mode=m;$('#resetBtn').hidden=m==='title';disarm();for(const k in screens)screens[k].hidden=k!==m;$('#hud').hidden=m!=='run';const pads=m==='run'&&(S.pads==='always'||!inp.id);$('#padL').hidden=$('#padR').hidden=!pads;$('#gate').hidden=true;$('#toast').className='';toastT=0;inp.L.clear();inp.R.clear();$('#padL').classList.remove('on');$('#padR').classList.remove('on');
+function show(m){mode=m;document.body.dataset.mode=m;$('#resetBtn').hidden=m==='title';disarm();for(const k in screens)screens[k].hidden=k!==m;$('#hud').hidden=m!=='run';const pads=m==='run'&&(S.pads==='always'||!inp.id);$('#padL').hidden=$('#padR').hidden=!pads;$('#gate').hidden=true;$('#pause').hidden=true;$('#toast').className='';toastT=0;inp.L.clear();inp.R.clear();$('#padL').classList.remove('on');$('#padR').classList.remove('on');
  const a=document.activeElement;if(a&&a.blur)a.blur();
  if(m==='hub'){if(done[DEPTS[sel].id])sel=nextSel();hubHold=0;renderCards();poke()}
  if(m==='title')onDev()}
 function onDev(){const on=!!inp.id,st=$('#tStatus');st.classList.toggle('on',on);st.querySelector('span').innerHTML=on?'Board connected: step on to start':'Touch mode: tap Start<small>Board or controller plugged in? Lean or press a button so the screen can see it.</small>';if(mode==='hub')renderCards();if(mode==='run'){const pads=S.pads==='always'||!on;$('#padL').hidden=$('#padR').hidden=!pads}if(!$('#setup').hidden)syncSetup()}
 function goTitle(){done={};R=null;show('title')}
 function toHub(){show('hub')}
-function act(){if(!$('#setup').hidden)return;if(mode==='title')toHub();else if(mode==='hub')startDept(sel);else if(mode==='brief')beginRun();else if(mode==='result')afterResult();else if(mode==='finale')goTitle()}
+function act(){if(!$('#setup').hidden)return;if(mode==='title')toHub();else if(mode==='hub')startDept(sel);else if(mode==='brief')beginRun();else if(mode==='run')releaseGate();else if(mode==='result')afterResult();else if(mode==='finale')goTitle()}
 
 let rs=1;const rnd=()=>(rs=rs*16807%2147483647)/2147483647;
 function makeRun(d){rs=(Date.now()%100000)+7;const v=21,L=v*S.len,qs=[...d.qs].sort(()=>rnd()-.5).slice(0,2),items=[],side=[],lanes=[-.62,0,.62],gates=[L*.36,L*.7];
@@ -465,14 +476,20 @@ function makeRun(d){rs=(Date.now()%100000)+7;const v=21,L=v*S.len,qs=[...d.qs].s
   D+=12+rnd()*7}
  for(let s=3;s<L+90;s+=5+rnd()*4)side.push({k:d.th.side[Math.floor(rnd()*d.th.side.length)],D:s,x:(rnd()<.5?-1:1)*(1.6+rnd()*1.3),v:rnd()});
  items.sort((a,b)=>a.D-b.D);
- return {d,v,L,items,side,total:items.filter(i=>i.good).length,got:0,hits:0,streak:0,x:0,vx:0,dist:0,boost:0,slow:1,wob:0,ans:[],fin:0,gShown:null}}
+ return {d,v,L,items,side,total:items.filter(i=>i.good).length,got:0,hits:0,streak:0,x:0,vx:0,dist:0,boost:0,slow:1,wob:0,ans:[],fin:0,gShown:null,spd:1,gate:null}}
 function drawIcon(c,k){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(k==='gate'){RR(x,12,30,136,78,12,'#0b6b3a');x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.roundRect(20,38,120,62,8);x.stroke();txt(x,'?',80,71,48,'#fff');RR(x,38,108,8,40,0,'#8d97a8');RR(x,114,108,8,40,0,'#8d97a8');return}SP[k](x,80,140,k==='ice'?92:104,.3)}
-function startDept(i){sel=i;R=makeRun(DEPTS[i]);const d=R.d;$('#bDept').textContent=d.dept;$('#bRun').textContent=d.run;$('#bText').textContent=d.brief;drawIcon($('#icG'),d.good);drawIcon($('#icB'),d.bad[0]);drawIcon($('#icQ'),'gate');$('#capG').textContent='Grab: '+d.goodName.toLowerCase();$('#capB').textContent='Dodge: '+d.badName.toLowerCase();$('#bHow').textContent=inp.id?'Lean on the board to steer':'Hold a pad to lean';briefT=4.5;show('brief');ac();tone(523,.12,'triangle',.08)}
+function startDept(i){sel=i;R=makeRun(DEPTS[i]);const d=R.d;$('#bDept').textContent=d.dept;$('#bRun').textContent=d.run;$('#bText').textContent=d.brief;drawIcon($('#icG'),d.good);drawIcon($('#icB'),d.bad[0]);drawIcon($('#icQ'),'gate');$('#capG').textContent='Grab: '+d.goodName.toLowerCase();$('#capB').textContent='Dodge: '+d.badName.toLowerCase();$('#bHow').textContent=inp.id?'Tap the board or lean forward to start. Lean left and right to steer.':'Tap Go to start. Hold the pads on each side to lean.';briefT=0;show('brief');ac();tone(523,.12,'triangle',.08)}
 function beginRun(){const d=R.d;$('#hName').textContent=d.run;$('#hBulb').style.setProperty('--c',d.color);$('#cntS').textContent=d.goodName;$('#cntB').textContent='0';show('run');tone(784,.18,'triangle',.1)}
 function toast(m,cls){const t=$('#toast');t.textContent=m;t.className='show '+cls;toastT=3.6;$('#gate').hidden=true}
 function stepRun(dt){if(R.fin){R.fin-=dt;if(R.fin<=0){finishRun();return}}
  R.boost=Math.max(0,R.boost-dt);R.slow=Math.min(1,R.slow+dt*.7);R.wob=Math.max(0,R.wob-dt*1.6);
- const v=R.v*(R.boost>0?1.3:1)*R.slow;R.dist+=v*dt;const st=steer();R.vx+=(st*2.6-R.vx)*Math.min(1,dt*7);R.x+=R.vx*dt;if(Math.abs(R.x)>1.02){R.x=Math.sign(R.x)*1.02;R.vx*=.3}
+ const ng0=R.items.find(o=>o.k==='gate'&&!o.done);
+ if(!R.gate&&ng0&&!ng0.paused&&ng0.D-R.dist<=7.5){ng0.paused=true;R.gate={o:ng0,t:0,ready:false};$('#pause').hidden=false;$('#pGo').hidden=true;$('#pRing').hidden=false;$('#pRing').textContent='3';$('#pHow').textContent='Read the question and lean to your answer';tone(660,.15,'triangle',.08)}
+ if(R.gate){const gs=R.gate;gs.t+=dt;R.spd=Math.max(0,R.spd-dt*4);
+  if(!gs.ready){$('#pRing').textContent=Math.max(1,Math.ceil(3-gs.t));if(gs.t>=3){gs.ready=true;$('#pRing').hidden=true;$('#pGo').hidden=false;$('#pHow').textContent=inp.id?'Tap the board or lean forward to go':'Tap Go when you\u2019re ready';tone(880,.12,'triangle',.08)}}
+  else if(gs.t>=25)releaseGate()}
+ else R.spd=Math.min(1,R.spd+dt*1.1);
+ const v=R.v*(R.boost>0?1.3:1)*R.slow*R.spd;R.dist+=v*dt;const st=steer();R.vx+=(st*2.6-R.vx)*Math.min(1,dt*7);R.x+=R.vx*dt;if(Math.abs(R.x)>1.02){R.x=Math.sign(R.x)*1.02;R.vx*=.3}
  for(const o of R.items){if(o.done)continue;if(o.D-R.dist>.35)break;o.done=true;
   if(o.k==='gate'){const ok=(R.x<0?0:1)===o.cs;R.ans.push({q:o.q,ok});if(ok){R.boost=2.5;toast('Right! '+o.q[3],'good');SND.right();burst(W/2,H*.55,'#3fdc7e',40,1.4);floater(W/2,H*.62,'Boost!','#3fdc7e')}else{toast(`It’s “${o.q[1]}.” ${o.q[3]}`,'bad');SND.wrong()}continue}
   if(Math.abs(o.x-R.x)<(o.good?.3:.25)){const x=o.sx||W/2,y=(o.sy||H*.85)-(o.ss||60)*.5;if(o.good){o.got=true;R.got++;R.streak++;burst(x,y,R.d.color,16,1);floater(x,y-20,'+1','#fff');SND.good(R.streak);$('#cntB').textContent=R.got}else{o.hit=true;R.hits++;R.streak=0;R.slow=.5;R.wob=1;shake=14;SND.bad();floater(x,y-20,'Oops','#ffd23f')}}}
@@ -480,6 +497,7 @@ function stepRun(dt){if(R.fin){R.fin-=dt;if(R.fin<=0){finishRun();return}}
  $('#progI').style.width=(clamp(R.dist/R.L,0,1)*100)+'%';
  const ng=R.items.find(o=>o.k==='gate'&&!o.done),gt=$('#gate');
  if(ng&&ng.D-R.dist<R.v*4.6&&toastT<=0){if(R.gShown!==ng){R.gShown=ng;const a=ng.cs===0?[ng.q[1],ng.q[2]]:[ng.q[2],ng.q[1]];$('#gQ').textContent=ng.q[0];$('#gL').textContent='◀ '+a[0];$('#gR').textContent=a[1]+' ▶';tone(988,.12,'square',.04);tone(988,.12,'square',.04,.18)}gt.hidden=false;$('#gL').classList.toggle('on',R.x<0);$('#gR').classList.toggle('on',R.x>=0)}else gt.hidden=true}
+function releaseGate(){if(!R||!R.gate||!R.gate.ready)return;R.gate=null;$('#pause').hidden=true;tone(784,.14,'triangle',.1);tone(1047,.16,'triangle',.08,.08)}
 function finishRun(){const d=R.d,pct=R.total?R.got/R.total:0,right=R.ans.filter(a=>a.ok).length,crit=[true,pct>=.5,R.ans.length>0&&right===R.ans.length],stars=crit.filter(Boolean).length;done[d.id]=Math.max(done[d.id]||0,stars);
  $('#rDept').textContent=d.dept+' / '+d.run;$('#rTitle').textContent=d.bulb+' lights are back on';$('#rStars').innerHTML=starHTML(stars);
  const li=(t,ok)=>{const e=document.createElement('li');if(ok)e.className='ok';e.textContent=t;return e};
@@ -507,6 +525,7 @@ let armT=0;function disarm(){clearTimeout(armT);const b=$('#resetBtn');b.classLi
 bind('#resetBtn','click',()=>{const b=$('#resetBtn');if(b.classList.contains('arm')){disarm();goTitle();return}b.classList.add('arm');b.textContent='Tap again to reset';armT=setTimeout(disarm,3000)});
 bind('#startBtn','click',()=>{if(mode==='title')toHub()});
 bind('#goBtn','click',()=>{if(mode==='brief')beginRun()});
+bind('#pGo','click',()=>{if(mode==='run')releaseGate()});
 bind('#rBtn','click',()=>{if(mode==='result')afterResult()});
 bind('#fBtn','click',()=>{if(mode==='finale')goTitle()});
 function meter(el,v){v=clamp(v,-1,1);el.style.left=(v<0?50+v*50:50)+'%';el.style.width=Math.abs(v)*50+'%'}
@@ -535,7 +554,7 @@ function drawRun(dt){const d=R.d,th=d.th;R0=Math.min(W*.4,H*.95);const yh=H*.36,
   if(o.k==='gate'){const al=clamp(z/2.5,0,1);if(al>0)for(const sd of [0,1])gateSign(X(sd?.52:-.52,p),y,p,sd===o.cs?o.q[1]:o.q[2],al);continue}
   const x=X(o.x,p);o.sx=x;o.sy=y;o.ss=s;if(o.hit)g.globalAlpha=.5;SP[o.k](g,x,y,s,o.v||0);g.globalAlpha=1}
  rider(g,X(R.x,1),yb,R0*.3,R.vx/2.6,d.hat,d.color,R.wob);
- drawFX();snow(dt,mode==='run'?1:.15);g.restore()}
+ drawFX();snow(dt,mode==='run'?(R.spd||0)*.9+.1:.15);g.restore()}
 function gateSign(x,y,p,t,al){const w=R0*p*.9,h=w*.5,post=w*.55;g.globalAlpha=al;RR(g,x-w*.36,y-post,w*.05,post,0,'#8d97a8');RR(g,x+w*.31,y-post,w*.05,post,0,'#8d97a8');RR(g,x-w/2,y-post-h,w,h,w*.06,'#0b6b3a');g.strokeStyle='#fff';g.lineWidth=Math.max(1,w*.018);g.beginPath();g.roundRect(x-w/2+w*.03,y-post-h+w*.03,w-w*.06,h-w*.06,w*.04);g.stroke();
  const fs=h*.2;if(fs>=4){g.font=`900 ${fs}px ${FONT}`;const words=t.split(' '),lines=[];let cur='';for(const wd of words){const tst=cur?cur+' '+wd:wd;if(g.measureText(tst).width>w*.84&&cur){lines.push(cur);cur=wd}else cur=tst}lines.push(cur);lines.slice(0,3).forEach((l,i,a)=>txt(g,l,x,y-post-h/2+(i-(a.length-1)/2)*fs*1.1,fs,'#fff'))}g.globalAlpha=1}
 function drawHub(dt,slot,o){const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#040b20');gr.addColorStop(1,'#1c3268');g.fillStyle=gr;g.fillRect(0,0,W,H);drawStars();
@@ -544,13 +563,14 @@ function drawHub(dt,slot,o){const gr=g.createLinearGradient(0,0,0,H);gr.addColor
 
 /* ---------- loop ---------- */
 let last=performance.now();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;pollPad();shake=Math.max(0,shake-dt*40);
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;pollPad();
+ if(inp.fwd){fwdT+=dt;if(fwdT>.35&&!fwdLatch&&$('#setup').hidden&&(mode==='brief'||(mode==='run'&&R&&R.gate&&R.gate.ready))){fwdLatch=true;act()}}else{fwdT=0;fwdLatch=false}shake=Math.max(0,shake-dt*40);
  if(toastT>0){toastT-=dt;if(toastT<=0)$('#toast').className=''}
  if(mode==='hub'){const st=steer();if(Math.abs(st)>.6&&now-lastMove>650){sel=(sel+(st>0?1:-1)+6)%6;lastMove=now;hubHold=0;renderCards()}
   if(inp.rider&&Math.abs(st)<.35){hubHold+=dt;if(hubHold>=4){hubHold=0;startDept(sel)}}else if(hubHold){hubHold=0;hubHint()}
   if(mode==='hub'){cards[sel].querySelector('.cd').style.transform=`scaleX(${clamp(hubHold/4,0,1)})`;if(hubHold>0&&hubHold<dt*1.5)hubHint()}
   if(now-lastInput>90000&&!inp.rider)goTitle()}
- else if(mode==='brief'){briefT-=dt;$('#bCount').textContent=Math.max(1,Math.ceil(briefT-.5));if(briefT<=0)beginRun()}
+ else if(mode==='brief'){briefT+=dt;if(briefT>90)toHub()}
  else if(mode==='run')stepRun(dt);
  else if(mode==='result'){resultT-=dt;$('#rAuto').textContent=`Back to the tree in ${Math.max(0,Math.ceil(resultT))} s`;if(resultT<=0)afterResult()}
  else if(mode==='finale'){finaleT-=dt;if(Math.random()<dt*2.4){const r=$('#slotF').getBoundingClientRect(),d=DEPTS[Math.floor(Math.random()*6)];burst(r.left+r.width*(.15+Math.random()*.7),r.top+r.height*(.1+Math.random()*.4),d.color,34,1.5)}if(finaleT<=0)goTitle()}
