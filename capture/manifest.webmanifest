@@ -1,0 +1,12 @@
+{
+  "name": "Rig360 Capture",
+  "short_name": "Rig360",
+  "description": "Shot counter, tilt check and overlap guide for the Rig360 click-stop stand.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12181d",
+  "theme_color": "#1f2a33",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

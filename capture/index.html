@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a33">
+<title>Rig360 Capture</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#12181d;color:#f4f1ea;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;border:0;border-radius:12px;padding:14px 18px;background:#2f3d49;color:#f4f1ea;font-weight:600}
+button.pri{background:#c4561c;color:#fff}
+button.ghost{background:transparent;border:1px solid #47596a}
+button:disabled{opacity:.45}
+input,select{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid #47596a;background:#1f2a33;color:#f4f1ea}
+label{display:block;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#aab6c0;margin:14px 0 6px}
+.screen{display:none;min-height:100%}
+.screen.on{display:block}
+.pad{padding:20px 18px 40px;max-width:560px;margin:0 auto}
+h1{font-size:26px;margin-bottom:6px}
+.muted{color:#aab6c0;font-size:14px}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.note{background:#1f2a33;border-radius:12px;padding:12px 14px;margin-top:16px;font-size:14px;color:#d5dde3}
+/* shooting screen */
+#shoot{position:fixed;inset:0;background:#000}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none}
+#video,#ghost{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ghost{pointer-events:none}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:linear-gradient(#000c,#0000)}
+#slot{font-size:22px;font-weight:800;padding-right:80px}
+#sub{font-size:14px;color:#d5dde3}
+#lens{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 8px);padding:8px 12px;font-size:14px;background:#000a;border:1px solid #ffffff44}
+#dots{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:8px}
+#dots i{height:6px;border-radius:3px;background:#ffffff33}
+#dots i.done{background:#5fbf7f}#dots i.now{background:#f2a36b}
+#tilt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;width:90%}
+#tilt .ring{width:120px;height:120px;border-radius:50%;border:3px solid #ffffff55;position:relative;margin:0 auto}
+#tilt .bub{position:absolute;width:22px;height:22px;border-radius:50%;background:#f2a36b;left:46px;top:46px;transition:transform .08s}
+#tilt.ok .ring{border-color:#5fbf7f}#tilt.ok .bub{background:#5fbf7f}
+#tiltTxt{margin-top:6px;font-weight:700;text-shadow:0 1px 3px #000,0 0 8px #000}
+#bottom{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(#0000,#000d);display:flex;align-items:center;gap:12px}
+#shutter{width:82px;height:82px;border-radius:50%;background:#fff;border:6px solid #c4561c;flex:none;padding:0}
+#shutter:active{transform:scale(.94)}
+#shutter:disabled{background:#999}
+#bottom .side{flex:1;display:flex;flex-direction:column;gap:8px}
+#bottom .side button{padding:10px 12px;font-size:14px;background:#000a;border:1px solid #ffffff44}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center;z-index:5}
+#guideBig{display:none;position:absolute;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#12181d}
+#guideBig .n{font-size:88px;font-weight:900;line-height:1}
+.ghostctl{position:absolute;right:10px;top:50%;transform:translateY(-50%);writing-mode:vertical-lr;direction:rtl;width:34px;height:180px;opacity:.8}
+/* review */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
+.grid img,.grid .miss{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:#2f3d49}
+.grid .miss{display:flex;align-items:center;justify-content:center;font-size:11px;color:#aab6c0}
+.ringlbl{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- 1. setup -->
+<section id="setup" class="screen on"><div class="pad">
+  <h1>Rig360 Capture</h1>
+  <p class="muted">Counts every click, checks the tilt, and lays a see-through copy of the last photo where it should overlap, so you can see the overlap before you shoot. Names each photo in the order the IR360 Wizard expects. Works offline once loaded. Photos stay on this phone.</p>
+  <label for="stId">Station ID</label>
+  <input id="stId" placeholder="e.g. S01" maxlength="24" autocomplete="off">
+  <label for="prof">Rig</label>
+  <select id="prof">
+    <option value="phone">Phone top, portrait: Level, Up +45°, Down −45°</option>
+    <option value="flir">FLIR top (count only): Level, Up +25°, Down −25°</option>
+  </select>
+  <label for="dir">Crank direction</label>
+  <select id="dir"><option value="cw">Clockwise from above (view turns right)</option><option value="ccw">Counter-clockwise (view turns left)</option></select>
+  <div class="row" style="margin-top:6px">
+    <div><label for="slate">Slate photo first</label><select id="slate"><option value="1">Yes</option><option value="0">No</option></select></div>
+    <div><label for="upshot">Shot straight up last</label><select id="upshot"><option value="1">Yes</option><option value="0">No</option></select></div>
+  </div>
+  <div class="row" style="margin-top:22px">
+    <button class="pri" id="goCam">Start with camera</button>
+    <button id="goGuide">Count only</button>
+  </div>
+  <p class="note"><b>Start with camera</b> shoots in this page, with the overlap copy and the tilt check. <b>Count only</b> just counts, beeps and tells you when to change the tilt, for the FLIR or for a camera app running in split screen.</p>
+  <p class="note" id="resume" hidden></p>
+  <p class="muted" style="margin-top:18px" id="ver"></p>
+</div></section>
+
+<!-- 2. shooting -->
+<section id="shoot" class="screen">
+  <div id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="ghost"></canvas>
+    <div id="flash"></div>
+    <div id="guideBig"><div class="muted" id="gRing">Level ring</div><div class="n" id="gNum">1</div><div class="muted">click to this stop, shoot, then press the big button</div></div>
+    <div id="tilt"><div class="ring"><div class="bub" id="bub"></div></div><div id="tiltTxt">tilt</div></div>
+    <input class="ghostctl" id="ghostOp" type="range" min="0" max="90" value="50" aria-label="Overlap copy strength">
+  </div>
+  <div id="top"><div id="slot">Slate</div><div id="sub"></div><div id="dots"></div><button id="lens">Lens</button></div>
+  <div id="bottom">
+    <div class="side"><button id="undo">Redo last</button><button id="lock">Lock exposure</button></div>
+    <button id="shutter" aria-label="Take photo"></button>
+    <div class="side"><button id="skip">Skip this one</button><button id="finish">Finish</button></div>
+  </div>
+</section>
+
+<!-- 3. review -->
+<section id="review" class="screen"><div class="pad">
+  <h1 id="rvTitle">Station done</h1>
+  <p class="muted" id="rvSub"></p>
+  <div id="rvGrid"></div>
+  <div class="row" style="margin-top:20px"><button class="pri" id="share">Save or share all</button><button id="zip">Download as .zip</button></div>
+  <div class="row" style="margin-top:10px"><button class="ghost" id="back">Back to shooting</button><button class="ghost" id="next">Next station</button></div>
+  <p class="note">Copy the photos to the laptop, then drag them into step 2 of the IR360 Wizard. The file names keep the shooting order: slate, Level 1–12, Up 1–12, Down 1–12, then the shot straight up.</p>
+</div></section>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const VERSION = "beta 1 (2026-12-10)";
+const D = Math.PI / 180;
+const PROFILES = {
+  // longFov: angle across the long side of the frame. S25 Ultra main camera: 24 mm equivalent, 4:3 -> 71.6 by 56.8 degrees
+  phone: { camera: true, rings: [["Level", "L", 0], ["Up", "U", 45], ["Down", "D", -45]], stops: 12, step: 30, longFov: 71.6 },
+  flir:  { camera: false, rings: [["Level", "L", 0], ["Up", "U", 25], ["Down", "D", -25]], stops: 12, step: 30, longFov: 55 }
+};
+const $ = s => document.querySelector(s);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const S = { prof: null, profKey: "phone", st: "", cw: true, useSlate: true, useUp: true, guide: false, seq: [], i: 0, shots: {}, stream: null, track: null, cap: null, lastFrames: {}, pitch: null, roll: null, wake: null, busy: false, k: +(store.get("rig360k") || 1) || 1 };
+
+// ---------- the shot list for one station
+function buildSeq() {
+  const p = S.prof, seq = [];
+  if (S.useSlate) seq.push({ key: "slate", label: "Slate card", sub: "Photograph the card with the station ID", n: 0 });
+  let n = 1;
+  p.rings.forEach(([name, code, pitch], r) => {
+    for (let k = 0; k < p.stops; k++) seq.push({ key: `${code}${String(k + 1).padStart(2, "0")}`, ring: r, stop: k, pitch, label: `${name} ${k + 1} of ${p.stops}`, sub: `Tilt ${pitch > 0 ? "+" : ""}${pitch}°`, n: n++ });
+  });
+  if (S.useUp) seq.push({ key: "up", label: "Straight up", sub: "Hand-held over the same spot, camera pointing straight up", n: n++, pitch: 90, free: true });
+  return seq;
+}
+function fileName(it) {
+  const st = (S.st || "S").replace(/[^A-Za-z0-9_-]/g, "");
+  return `${st}_${String(it.n).padStart(2, "0")}_${it.key}.jpg`;
+}
+function nextId(id) { const m = /^(.*?)(\d+)$/.exec(id || ""); return m ? m[1] + String(+m[2] + 1).padStart(m[2].length, "0") : ""; }
+
+// ---------- storage: shots survive a reload (IndexedDB)
+const DB = { db: null };
+function dbOpen() { return new Promise((ok, no) => { const r = indexedDB.open("rig360capture", 1); r.onupgradeneeded = () => r.result.createObjectStore("shots"); r.onsuccess = () => { DB.db = r.result; ok(); }; r.onerror = () => no(r.error); }); }
+function dbTx(mode, fn) { return new Promise((ok, no) => { const t = DB.db.transaction("shots", mode); fn(t.objectStore("shots")); t.oncomplete = () => ok(); t.onerror = () => no(t.error); }); }
+const dbPut = (k, v) => dbTx("readwrite", s => s.put(v, k));
+const dbDel = k => dbTx("readwrite", s => s.delete(k));
+const dbClear = () => dbTx("readwrite", s => s.clear());
+async function dbAll() { const out = {}; await new Promise((ok, no) => { const t = DB.db.transaction("shots", "readonly"); const c = t.objectStore("shots").openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else ok(); }; c.onerror = () => no(c.error); }); return out; }
+
+// ---------- feedback
+let actx = null;
+function beep(f = 880, ms = 90) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; g.gain.value = .08; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + ms / 1000); } catch (e) {} }
+function buzz(ms = 30) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+let tt = null;
+function toast(t, ms = 2400) { const el = $("#toast"); el.textContent = t; el.style.opacity = 1; clearTimeout(tt); tt = setTimeout(() => el.style.opacity = 0, ms); }
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+
+// ---------- tilt from the motion sensor
+// The browser gives beta/gamma angles that jump about when the phone stands upright (gimbal lock),
+// so work from the direction of "up" in the phone's own axes, which is steady in every position.
+// up = (-sin g cos b, sin b, cos g cos b); the rear camera looks along -z.
+function onOrient(e) {
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta * D, g = e.gamma * D;
+  const ux = -Math.sin(g) * Math.cos(b), uy = Math.sin(b), uz = Math.cos(g) * Math.cos(b);
+  S.pitch = Math.asin(Math.max(-1, Math.min(1, -uz))) / D;   // + is camera aimed above the horizon
+  S.roll = Math.atan2(-ux, uy) / D;                           // picture turned off level
+  drawTilt();
+}
+function startSensors() {
+  // must run inside the tap, before any await: iPhones only ask for motion access there
+  window.removeEventListener("deviceorientation", onOrient);
+  window.addEventListener("deviceorientation", onOrient);
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") DeviceOrientationEvent.requestPermission().catch(() => {});
+  setTimeout(() => { if (S.pitch == null && !S.guide && $("#shoot").classList.contains("on")) toast("No tilt reading from this phone, so the tilt check is off.", 3500); }, 4000);
+}
+let wasOk = false;
+function drawTilt() {
+  const it = S.seq[S.i], tilt = $("#tilt");
+  if (S.guide || !it || it.key === "slate" || S.pitch == null) { tilt.style.display = "none"; return; }
+  tilt.style.display = "";
+  const tol = 3, dp = S.pitch - it.pitch, dr = S.roll || 0;
+  const ok = it.free ? S.pitch > 80 : (Math.abs(dp) <= tol && Math.abs(dr) <= tol);
+  const clamp = v => Math.max(-46, Math.min(46, v));
+  $("#bub").style.transform = it.free ? "none" : `translate(${clamp(dr * 6)}px, ${clamp(-dp * 6)}px)`;
+  tilt.classList.toggle("ok", ok);
+  let txt;
+  if (it.free) txt = ok ? `pointing up ${S.pitch.toFixed(0)}° ✓` : `aim higher: ${S.pitch.toFixed(0)}° of 90°`;
+  else {
+    const parts = [`tilt ${S.pitch >= 0 ? "+" : ""}${S.pitch.toFixed(1)}° (want ${it.pitch > 0 ? "+" : ""}${it.pitch}°)`];
+    if (Math.abs(dp) > tol) parts.push(dp > 0 ? "aiming too high" : "aiming too low");
+    if (Math.abs(dr) > tol) parts.push(`picture ${Math.abs(dr).toFixed(1)}° off level: level the stand`);
+    txt = ok ? parts[0] + " ✓" : parts.join(" · ");
+  }
+  $("#tiltTxt").textContent = txt;
+  if (ok && !wasOk) beep(1320, 40);
+  wasOk = ok;
+}
+
+// ---------- camera
+async function startCamera(deviceId) {
+  const size = { width: { ideal: 1920 }, height: { ideal: 1440 } };
+  const video = deviceId ? { deviceId: { exact: deviceId }, ...size } : { facingMode: { ideal: "environment" }, ...size };
+  S.stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+  S.track = S.stream.getVideoTracks()[0];
+  const v = $("#video"); v.srcObject = S.stream; await v.play().catch(() => {});
+  S.cap = null;
+  if ("ImageCapture" in window) { try { S.cap = new ImageCapture(S.track); } catch (e) {} }
+  $("#lock").textContent = "Lock exposure";
+  await new Promise(r => { if (v.videoWidth) r(); else v.onloadedmetadata = () => r(); setTimeout(r, 1500); });
+  sizeGhost();
+}
+function stopCamera() { if (S.stream) S.stream.getTracks().forEach(t => t.stop()); S.stream = S.track = S.cap = null; }
+async function nextLens() {
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+  if (cams.length < 2) { toast("This browser shows only one camera."); return; }
+  const cur = S.track && S.track.getSettings().deviceId, i = cams.findIndex(d => d.deviceId === cur), nx = cams[(i + 1) % cams.length];
+  stopCamera();
+  try { await startCamera(nx.deviceId); store.set("rig360lens", nx.deviceId); }
+  catch (e) { await startCamera(); store.del("rig360lens"); }
+  const lbl = (S.track && S.track.label) || `camera ${(i + 1) % cams.length + 1}`;
+  toast(`Camera ${((i + 1) % cams.length) + 1} of ${cams.length}: ${lbl}. Pick the lens before the first ring photo.`, 4000);
+}
+async function lockSettings() {
+  if (!S.track || !S.track.getCapabilities) { toast("This browser can't lock camera settings. Keep the light steady."); return; }
+  const caps = S.track.getCapabilities(), set = S.track.getSettings(), adv = [], done = [];
+  if ((caps.exposureMode || []).includes("manual")) { const a = { exposureMode: "manual" }; if (set.exposureTime) a.exposureTime = set.exposureTime; adv.push(a); done.push("exposure"); }
+  if ((caps.whiteBalanceMode || []).includes("manual")) { const a = { whiteBalanceMode: "manual" }; if (set.colorTemperature) a.colorTemperature = set.colorTemperature; adv.push(a); done.push("white balance"); }
+  if ((caps.focusMode || []).includes("manual")) { const a = { focusMode: "manual" }; if (set.focusDistance) a.focusDistance = set.focusDistance; adv.push(a); done.push("focus"); }
+  if (!adv.length) { toast("This phone doesn't let a web page lock exposure, so brightness may shift between photos.", 4000); return; }
+  try { await S.track.applyConstraints({ advanced: adv }); $("#lock").textContent = "Locked"; toast("Locked: " + done.join(", ") + "."); }
+  catch (e) { toast("The phone refused the lock, so brightness may shift between photos.", 4000); }
+}
+async function grabStill() {
+  // full-size photo where the browser allows it, otherwise a frame from the live view
+  if (S.cap && S.cap.takePhoto) { try { return await S.cap.takePhoto(); } catch (e) {} }
+  const v = $("#video"), c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0); return await new Promise(r => c.toBlob(r, "image/jpeg", 0.95));
+}
+function previewFrame() {
+  const v = $("#video"); if (!v.videoWidth) return null;
+  const s = 480 / Math.max(v.videoWidth, v.videoHeight), c = document.createElement("canvas");
+  c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); return c;
+}
+// Some Android phones hand back the full-size photo turned on its side. Compare it with the live view
+// and turn it the way that matches.
+function tinyGray(src, rot, tw, th) {
+  const c = document.createElement("canvas"); c.width = tw; c.height = th; const x = c.getContext("2d");
+  x.translate(tw / 2, th / 2); if (rot) x.rotate(rot);
+  const [dw, dh] = rot ? [th, tw] : [tw, th]; x.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+  const d = x.getImageData(0, 0, tw, th).data, out = new Float32Array(tw * th);
+  for (let i = 0; i < out.length; i++) out[i] = d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2];
+  return out;
+}
+function ncc(a, b) { let ma = 0, mb = 0; for (let i = 0; i < a.length; i++) { ma += a[i]; mb += b[i]; } ma /= a.length; mb /= b.length; let s = 0, sa = 0, sb = 0; for (let i = 0; i < a.length; i++) { const x = a[i] - ma, y = b[i] - mb; s += x * y; sa += x * x; sb += y * y; } return s / Math.sqrt(sa * sb + 1e-9); }
+async function isJpeg(blob) { const h = new Uint8Array(await blob.slice(0, 3).arrayBuffer()); return h[0] === 0xFF && h[1] === 0xD8 && h[2] === 0xFF; }
+async function uprightStill(blob, frame) {
+  // also makes sure the result is a JPEG: some browsers hand back a PNG from takePhoto
+  const jpeg = await isJpeg(blob);
+  if (!window.createImageBitmap) return { blob, turned: 0 };
+  let bmp; try { bmp = await createImageBitmap(blob); } catch (e) { return { blob, turned: 0 }; }
+  let rot = 0;
+  if (frame && (bmp.height >= bmp.width) !== (frame.height >= frame.width)) {
+    const tw = 24, th = Math.round(24 * frame.height / frame.width), ref = tinyGray(frame, 0, tw, th);
+    rot = ncc(tinyGray(bmp, Math.PI / 2, tw, th), ref) >= ncc(tinyGray(bmp, -Math.PI / 2, tw, th), ref) ? Math.PI / 2 : -Math.PI / 2;
+  }
+  if (!rot && jpeg) { bmp.close && bmp.close(); return { blob, turned: 0 }; }
+  const c = document.createElement("canvas"); [c.width, c.height] = rot ? [bmp.height, bmp.width] : [bmp.width, bmp.height]; const x = c.getContext("2d");
+  x.translate(c.width / 2, c.height / 2); if (rot) x.rotate(rot); x.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  bmp.close && bmp.close();
+  const out = await new Promise(r => c.toBlob(b => r(b), "image/jpeg", 0.95));
+  return { blob: out || blob, turned: rot > 0 ? 90 : rot < 0 ? -90 : 0 };
+}
+
+// Photos from a web page carry no camera data. Add a small EXIF block (time taken to the millisecond,
+// which camera, and the tilt reading) so the wizard can sort by time and spot a lens change.
+function exifBlock(meta) {
+  const enc = new TextEncoder(), ascii = s => { const b = enc.encode(s), o = new Uint8Array(b.length + 1); o.set(b); return o; };
+  const ifd0 = [[0x010E, ascii(meta.desc)], [0x0110, ascii(meta.model)], [0x0131, ascii(meta.software)], [0x8769, null]];
+  const exif = [[0x9003, ascii(meta.taken)], [0x9291, ascii(meta.subsec)]];
+  const size = n => 2 + 12 * n + 4, base0 = 8, baseE = base0 + size(ifd0.length);
+  let dataOff = baseE + size(exif.length); const data = [];
+  const total = dataOff + [...ifd0, ...exif].reduce((t, [, v]) => t + (v && v.length > 4 ? v.length + (v.length & 1) : 0), 0);
+  const out = new Uint8Array(total), dv = new DataView(out.buffer);
+  out.set([0x4D, 0x4D, 0, 42, 0, 0, 0, 8]);
+  const writeIfd = (at, entries) => {
+    dv.setUint16(at, entries.length); let q = at + 2;
+    for (const [tag, v] of entries) {
+      dv.setUint16(q, tag);
+      if (v === null) { dv.setUint16(q + 2, 4); dv.setUint32(q + 4, 1); dv.setUint32(q + 8, baseE); }
+      else { dv.setUint16(q + 2, 2); dv.setUint32(q + 4, v.length); if (v.length <= 4) out.set(v, q + 8); else { dv.setUint32(q + 8, dataOff); out.set(v, dataOff); dataOff += v.length + (v.length & 1); } }
+      q += 12;
+    }
+    dv.setUint32(q, 0);
+  };
+  writeIfd(base0, ifd0); writeIfd(baseE, exif);
+  const app1 = new Uint8Array(4 + 6 + out.length);
+  app1.set([0xFF, 0xE1, (app1.length - 2) >> 8, (app1.length - 2) & 255, 0x45, 0x78, 0x69, 0x66, 0, 0]); app1.set(out, 10);
+  return app1;
+}
+async function addExif(blob, meta) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  if (buf[0] !== 0xFF || buf[1] !== 0xD8) return blob;
+  for (let p = 2; p + 9 < buf.length && buf[p] === 0xFF;) {          // keep any EXIF the phone already wrote
+    const m = buf[p + 1]; if (m === 0xDA || m === 0xD9) break;
+    if (m === 0xE1 && buf[p + 4] === 0x45 && buf[p + 5] === 0x78 && buf[p + 6] === 0x69 && buf[p + 7] === 0x66) return blob;
+    p += 2 + ((buf[p + 2] << 8) | buf[p + 3]);
+  }
+  return new Blob([buf.subarray(0, 2), exifBlock(meta), buf.subarray(2)], { type: "image/jpeg" });
+}
+function exifMeta(it, when) {
+  const d = new Date(when), z = (n, w = 2) => String(n).padStart(w, "0");
+  const f = v => v == null ? "?" : v.toFixed(1);
+  return { taken: `${d.getFullYear()}:${z(d.getMonth() + 1)}:${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`, subsec: z(d.getMilliseconds(), 3),
+    model: (S.track && S.track.label) || "web camera", software: "Rig360 Capture " + VERSION,
+    desc: `station ${S.st}; slot ${it.key}; tilt ${f(S.pitch)}; roll ${f(S.roll)}` };
+}
+
+// ---------- the see-through copy of the previous photo
+// The previous photo is warped exactly as the rig's turn moves it (a rotation about the pivot), not just slid,
+// so it lines up with the live view across the whole overlap. It assumes the camera's field of view;
+// drag it once to fit if your lens differs (the fit is remembered).
+const G = { off: document.createElement("canvas"), has: false, dx: 0, dy: 0, center: null, mid: null, outline: [] };
+function refFor(it) {
+  if (!it || it.ring == null) return null;
+  if (it.stop > 0) return S.lastFrames[`${it.ring}:${it.stop - 1}`] || null;
+  if (it.ring > 0) return S.lastFrames["0:0"] || null;   // first photo of a tilted ring overlaps Level 1 above or below it
+  return null;
+}
+function poseOf(it) { return { yaw: (S.cw ? 1 : -1) * it.stop * S.prof.step, pitch: it.pitch }; }
+function axes(yaw, pitch) { const cy = Math.cos(yaw * D), sy = Math.sin(yaw * D), cp = Math.cos(pitch * D), sp = Math.sin(pitch * D); return { f: [sy * cp, cy * cp, sp], r: [cy, -sy, 0], u: [-sy * sp, -cy * sp, cp] }; }
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function tans(img) { const tl = Math.tan(S.prof.longFov / 2 * D) * S.k, ratio = Math.min(img.width, img.height) / Math.max(img.width, img.height); return img.width >= img.height ? [tl, tl * ratio] : [tl * ratio, tl]; }
+function coverRect(srcW, srcH, W, H) { const s = Math.max(W / srcW, H / srcH); return [(W - srcW * s) / 2, (H - srcH * s) / 2, srcW * s, srcH * s]; }
+function sizeGhost() { const g = $("#ghost"), r = $("#stage").getBoundingClientRect(); g.width = Math.round(r.width); g.height = Math.round(r.height); warpGhost(); drawGhost(); }
+function tri(ctx, img, p0, p1, p2) {
+  const den = (p1.sx - p0.sx) * (p2.sy - p0.sy) - (p2.sx - p0.sx) * (p1.sy - p0.sy); if (!den) return;
+  const a = ((p1.x - p0.x) * (p2.sy - p0.sy) - (p2.x - p0.x) * (p1.sy - p0.sy)) / den;
+  const c = ((p2.x - p0.x) * (p1.sx - p0.sx) - (p1.x - p0.x) * (p2.sx - p0.sx)) / den;
+  const b = ((p1.y - p0.y) * (p2.sy - p0.sy) - (p2.y - p0.y) * (p1.sy - p0.sy)) / den;
+  const d = ((p2.y - p0.y) * (p1.sx - p0.sx) - (p1.y - p0.y) * (p2.sx - p0.sx)) / den;
+  const cx = (p0.x + p1.x + p2.x) / 3, cy = (p0.y + p1.y + p2.y) / 3;
+  const grow = q => { const ux = q.x - cx, uy = q.y - cy, L = Math.hypot(ux, uy) || 1; return [q.x + ux / L * .8, q.y + uy / L * .8]; };
+  ctx.save(); ctx.beginPath(); ctx.moveTo(...grow(p0)); ctx.lineTo(...grow(p1)); ctx.lineTo(...grow(p2)); ctx.closePath(); ctx.clip();
+  ctx.setTransform(a, b, c, d, p0.x - a * p0.sx - c * p0.sy, p0.y - b * p0.sx - d * p0.sy);
+  ctx.drawImage(img, 0, 0); ctx.restore();
+}
+function warpGhost() {
+  const g = $("#ghost"), W = g.width, H = g.height, it = S.seq[S.i], ref = refFor(it);
+  G.off.width = W; G.off.height = H; const o = G.off.getContext("2d"); o.clearRect(0, 0, W, H);
+  G.has = false; G.outline = [];
+  if (S.guide || !ref || !W) return;
+  const A = axes(ref.yaw, ref.pitch), pb = poseOf(it), B = axes(pb.yaw, pb.pitch);
+  const img = ref.canvas, [tx, ty] = tans(img), [x0, y0, w, h] = coverRect(img.width, img.height, W, H);
+  const proj = (X, Y) => { const v = [X * A.r[0] + Y * A.u[0] + A.f[0], X * A.r[1] + Y * A.u[1] + A.f[1], X * A.r[2] + Y * A.u[2] + A.f[2]]; const dd = dot(v, B.f); return { ok: dd > .15, x: x0 + (dot(v, B.r) / dd / (2 * tx) + .5) * w, y: y0 + (.5 - dot(v, B.u) / dd / (2 * ty)) * h }; };
+  const NX = 10, NY = 12, P = [];
+  for (let j = 0; j <= NY; j++) { const row = []; for (let i = 0; i <= NX; i++) { const q = proj((i / NX * 2 - 1) * tx, (1 - j / NY * 2) * ty); q.sx = i / NX * img.width; q.sy = j / NY * img.height; row.push(q); } P.push(row); }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const a = P[j][i], b = P[j][i + 1], c = P[j + 1][i], e = P[j + 1][i + 1];
+    if (a.ok && b.ok && c.ok) tri(o, img, a, b, c);
+    if (b.ok && e.ok && c.ok) tri(o, img, b, e, c);
+  }
+  const edge = []; for (let i = 0; i <= NX; i++) edge.push(P[0][i]); for (let j = 1; j <= NY; j++) edge.push(P[j][NX]); for (let i = NX - 1; i >= 0; i--) edge.push(P[NY][i]); for (let j = NY - 1; j > 0; j--) edge.push(P[j][0]);
+  G.outline = edge; G.center = proj(0, 0); G.mid = [x0 + w / 2, y0 + h / 2]; G.has = G.center.ok;
+}
+function drawGhost() {
+  const g = $("#ghost"), ctx = g.getContext("2d"); ctx.clearRect(0, 0, g.width, g.height);
+  if (!G.has) return;
+  ctx.globalAlpha = (+$("#ghostOp").value) / 100; ctx.drawImage(G.off, G.dx, G.dy); ctx.globalAlpha = 1;
+  // dashed line along the edge of the previous photo
+  ctx.strokeStyle = "#f2a36b"; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.beginPath();
+  let pen = false;
+  for (const q of G.outline.concat([G.outline[0]])) { if (!q.ok) { pen = false; continue; } if (pen) ctx.lineTo(q.x + G.dx, q.y + G.dy); else { ctx.moveTo(q.x + G.dx, q.y + G.dy); pen = true; } }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+// drag the copy to fit it once; the fit is a scale on the lens angle
+(() => {
+  const st = $("#stage"); let drag = null;
+  st.addEventListener("pointerdown", e => { if (!G.has || e.target.tagName === "INPUT") return; drag = { x: e.clientX, y: e.clientY }; try { st.setPointerCapture(e.pointerId); } catch (err) {} });
+  st.addEventListener("pointermove", e => { if (!drag) return; G.dx = e.clientX - drag.x; G.dy = e.clientY - drag.y; drawGhost(); });
+  const end = () => {
+    if (!drag) return; drag = null;
+    const mx = G.center.x - G.mid[0], my = G.center.y - G.mid[1], useX = Math.abs(mx) >= Math.abs(my);
+    const cur = useX ? mx : my, mv = useX ? G.dx : G.dy; G.dx = G.dy = 0;
+    if (Math.abs(mv) > 6 && Math.abs(cur) > 20 && Math.sign(cur + mv) === Math.sign(cur)) {
+      S.k = Math.min(2.5, Math.max(0.4, S.k * cur / (cur + mv))); store.set("rig360k", S.k);
+      toast(`Overlap copy re-fitted (lens scale ${S.k.toFixed(2)}). Double-tap to reset.`, 3500);
+    }
+    warpGhost(); drawGhost();
+  };
+  st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
+  st.addEventListener("dblclick", () => { S.k = 1; store.del("rig360k"); warpGhost(); drawGhost(); toast("Overlap copy fit reset."); });
+})();
+
+// ---------- the shooting screen
+function renderShoot() {
+  const it = S.seq[S.i];
+  if (!it) { finish(); return; }
+  const ringN = S.prof.rings.length * S.prof.stops;
+  $("#slot").textContent = it.label;
+  $("#sub").textContent = `${S.st} · ${it.sub}` + (it.ring == null ? "" : ` · photo ${it.n} of ${ringN}`);
+  const dots = $("#dots"); dots.replaceChildren();
+  S.seq.filter(x => x.ring != null).forEach(x => { const d = document.createElement("i"); if (S.shots[x.key]) d.className = "done"; if (x === it) d.className = "now"; dots.append(d); });
+  $("#gRing").textContent = it.ring == null ? it.label : `${S.prof.rings[it.ring][0]} ring, tilt ${it.pitch > 0 ? "+" : ""}${it.pitch}°`;
+  $("#gNum").textContent = it.ring == null ? (it.key === "slate" ? "Slate" : "Up") : it.stop + 1;
+  $("#undo").disabled = S.i === 0;
+  warpGhost(); drawGhost(); drawTilt();
+}
+async function shoot() {
+  const it = S.seq[S.i]; if (!it || S.busy) return;
+  S.busy = true; $("#shutter").disabled = true;
+  try {
+    buzz(); beep(it.ring != null && it.stop === S.prof.stops - 1 ? 660 : 880);
+    const fl = $("#flash"); fl.style.opacity = .6; setTimeout(() => fl.style.opacity = 0, 120);
+    if (!S.guide) {
+      const frame = previewFrame();
+      if (!frame) { toast("The camera isn't ready yet."); return; }
+      const when = Date.now(), raw = await grabStill(), up = await uprightStill(raw, frame);
+      const blob = await addExif(up.blob, exifMeta(it, when));
+      await dbPut(fileName(it), { blob, key: it.key, n: it.n, pitch: S.pitch, roll: S.roll, turned: up.turned, at: when });
+      if (it.ring != null) { const p = poseOf(it); S.lastFrames[`${it.ring}:${it.stop}`] = { canvas: frame, yaw: p.yaw, pitch: p.pitch }; }
+    }
+    S.shots[it.key] = true;
+    if (it.ring != null && it.stop === S.prof.stops - 1 && it.ring < S.prof.rings.length - 1) {
+      const nx = S.prof.rings[it.ring + 1]; toast(`Ring done. Set the tilt to ${nx[0]} (${nx[2] > 0 ? "+" : ""}${nx[2]}°) and turn back to stop 1.`, 4500); beep(520, 250);
+    } else if (it.ring != null && it.stop < S.prof.stops - 1) toast(`Click to stop ${it.stop + 2}.`, 1200);
+    S.i++; saveState(); renderShoot();
+  } catch (e) { toast("Couldn't save that photo: " + (e && e.message || e), 4000); }
+  finally { S.busy = false; $("#shutter").disabled = false; }
+}
+async function undo() {
+  if (S.i === 0 || S.busy) return; S.i--; const it = S.seq[S.i];
+  delete S.shots[it.key]; delete S.lastFrames[`${it.ring}:${it.stop}`];
+  try { await dbDel(fileName(it)); } catch (e) {}
+  saveState(); renderShoot(); toast(`Back to ${it.label}. Turn back one click if you already moved.`, 3000);
+}
+function skip() { const it = S.seq[S.i]; if (!it) return; S.i++; saveState(); renderShoot(); toast(`${it.label} left empty.`); }
+
+// ---------- review and saving
+async function finish() {
+  stopCamera(); releaseWake();
+  show("review");
+  const all = await dbAll(), names = Object.keys(all).sort();
+  $("#rvTitle").textContent = S.guide ? `${S.st}: count done` : `${S.st}: ${names.length} photo${names.length === 1 ? "" : "s"}`;
+  const ringShots = S.seq.filter(x => x.ring != null);
+  const missing = ringShots.filter(x => S.guide ? !S.shots[x.key] : !all[fileName(x)]).map(x => x.label);
+  $("#rvSub").textContent = (S.guide ? "The photos are in your camera or FLIR app. " : "") + (missing.length ? `Missing: ${missing.slice(0, 6).join(", ")}${missing.length > 6 ? " and more" : ""}.` : "Every ring slot is done.");
+  const turned = names.filter(n => all[n].turned).length;
+  if (turned) $("#rvSub").textContent += ` ${turned} photo${turned === 1 ? " was" : "s were"} turned upright to match the live view.`;
+  $("#share").hidden = $("#zip").hidden = S.guide;
+  const box = $("#rvGrid"); box.replaceChildren();
+  if (S.guide) return;
+  S.prof.rings.forEach(([name], r) => {
+    const l = document.createElement("div"); l.className = "ringlbl"; l.textContent = name; box.append(l);
+    const grid = document.createElement("div"); grid.className = "grid";
+    ringShots.filter(x => x.ring === r).forEach(x => {
+      const rec = all[fileName(x)];
+      if (rec) { const im = document.createElement("img"); im.alt = x.label; im.src = URL.createObjectURL(rec.blob); grid.append(im); }
+      else { const d = document.createElement("div"); d.className = "miss"; d.textContent = x.stop + 1; grid.append(d); }
+    });
+    box.append(grid);
+  });
+}
+async function filesForShare() { const all = await dbAll(); return Object.keys(all).sort().map(n => new File([all[n].blob], n, { type: "image/jpeg", lastModified: all[n].at })); }
+async function shareAll() {
+  const files = await filesForShare(); if (!files.length) { toast("No photos to save."); return; }
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files, title: S.st }); return; }
+    catch (e) { if (e.name === "AbortError") return; toast("Sharing that many photos failed; use Download as .zip.", 4000); return; }
+  }
+  zipAll();
+}
+// a plain .zip (stored, no compression: the photos are already JPEG)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function zipAll() {
+  const files = await filesForShare(); if (!files.length) { toast("No photos to save."); return; }
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date(), dt = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dd = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const f of files) {
+    const data = new Uint8Array(await f.arrayBuffer()), name = enc.encode(f.name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    parts.push(h.buffer, name, data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(c.buffer, name); off += 30 + name.length + data.length;
+  }
+  const csize = central.reduce((a, b) => a + (b.byteLength || b.length), 0);
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  const blob = new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${S.st || "station"}_rig360.zip`; a.click();
+}
+
+// ---------- screen stays on while shooting
+async function holdWake() { try { if (navigator.wakeLock && !S.wake) { S.wake = await navigator.wakeLock.request("screen"); S.wake.addEventListener("release", () => S.wake = null); } } catch (e) {} }
+function releaseWake() { if (S.wake) { try { S.wake.release(); } catch (e) {} S.wake = null; } }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && $("#shoot").classList.contains("on")) holdWake(); });
+
+// ---------- state across reloads
+function saveState() { store.set("rig360capture", JSON.stringify({ profKey: S.profKey, st: S.st, cw: S.cw, useSlate: S.useSlate, useUp: S.useUp, guide: S.guide, i: S.i, shots: S.shots })); }
+function loadState() { try { return JSON.parse(store.get("rig360capture") || "null"); } catch (e) { return null; } }
+
+async function begin(guide, resume) {
+  if (!resume) {
+    const id = $("#stId").value.trim();
+    if (!id) { $("#stId").focus(); toast("Give the station an ID first."); return; }
+    Object.assign(S, { profKey: $("#prof").value, st: id, cw: $("#dir").value === "cw", useSlate: $("#slate").value === "1", useUp: $("#upshot").value === "1", guide, i: 0, shots: {}, lastFrames: {} });
+  }
+  S.prof = PROFILES[S.profKey]; if (!S.prof.camera) S.guide = true;
+  if (!S.guide) startSensors();                 // before the first await (see startSensors)
+  if (!resume) { await dbClear(); store.set("rig360last", S.st); }
+  S.seq = buildSeq();
+  const g = S.guide;
+  $("#guideBig").style.display = g ? "flex" : "none";
+  ["#lock", "#ghostOp", "#lens"].forEach(s => $(s).hidden = g);
+  show("shoot");
+  if (!g) {
+    try {
+      const saved = store.get("rig360lens");
+      try { await startCamera(saved || undefined); } catch (e) { if (!saved) throw e; store.del("rig360lens"); await startCamera(); }
+    } catch (e) {
+      toast("Camera not available (" + (e.name || e) + "). Switched to Count only.", 4500);
+      S.guide = true; $("#guideBig").style.display = "flex"; ["#lock", "#ghostOp", "#lens"].forEach(s => $(s).hidden = true);
+    }
+  }
+  holdWake(); saveState(); renderShoot();
+}
+
+// ---------- wiring
+$("#ver").textContent = "Version " + VERSION;
+$("#stId").value = nextId(store.get("rig360last"));
+$("#goCam").onclick = () => begin(false);
+$("#goGuide").onclick = () => begin(true);
+$("#shutter").onclick = shoot;
+$("#undo").onclick = undo;
+$("#skip").onclick = skip;
+$("#finish").onclick = finish;
+$("#lock").onclick = lockSettings;
+$("#lens").onclick = nextLens;
+$("#ghostOp").oninput = drawGhost;
+$("#share").onclick = shareAll;
+$("#zip").onclick = zipAll;
+$("#back").onclick = () => begin(S.guide, true);
+let armed = 0;
+$("#next").onclick = async () => {
+  if (Date.now() - armed > 4000) { armed = Date.now(); toast(`Tap again to clear ${S.st}'s photos from this page. Save them first.`, 4000); return; }
+  await dbClear(); store.del("rig360capture"); location.reload();
+};
+window.addEventListener("resize", () => { if ($("#shoot").classList.contains("on")) sizeGhost(); });
+// a keyboard-style Bluetooth shutter usually sends Enter or Space
+window.addEventListener("keydown", e => { if (!$("#shoot").classList.contains("on")) return; if (["AudioVolumeUp", "VolumeUp", "Enter", " "].includes(e.key)) { e.preventDefault(); shoot(); } });
+dbOpen().then(async () => {
+  const st = loadState();
+  if (st && st.st) {
+    const n = Object.keys(await dbAll()).length;
+    const r = $("#resume"); r.hidden = false; r.replaceChildren();
+    const b = document.createElement("button"); b.className = "pri"; b.style.marginTop = "8px"; b.textContent = `Resume ${st.st} (${n} photo${n === 1 ? "" : "s"} saved)`;
+    b.onclick = () => { Object.assign(S, st, { lastFrames: {} }); begin(st.guide, true); };
+    r.append("An unfinished station is saved on this phone.", document.createElement("br"), b);
+  }
+}).catch(() => toast("This browser can't keep photos between visits."));
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
