@@ -13,6 +13,7 @@ html,body{height:100%;background:#12181d;color:#f4f1ea;font:16px/1.4 system-ui,-
 button{font:inherit;border:0;border-radius:12px;padding:14px 18px;background:#2f3d49;color:#f4f1ea;font-weight:600}
 button.pri{background:#c4561c;color:#fff}
 button.ghost{background:transparent;border:1px solid #47596a}
+button.danger{background:transparent;border:1px solid #d9534f;color:#ffb3ad;width:100%;margin-top:10px}
 button:disabled{opacity:.45}
 input,select{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid #47596a;background:#1f2a33;color:#f4f1ea}
 label{display:block;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:#aab6c0;margin:14px 0 6px}
@@ -84,6 +85,7 @@ h1{font-size:26px;margin-bottom:6px}
   </div>
   <p class="note"><b>Start with camera</b> shoots in this page, with the overlap copy and the tilt check. <b>Count only</b> just counts, beeps and tells you when to change the tilt, for the FLIR or for a camera app running in split screen.</p>
   <p class="note" id="resume" hidden></p>
+  <div class="note"><span id="storeTxt">Checking what is stored on this phone…</span><button class="danger" id="wipe">Clear all photos from this phone</button></div>
   <p class="muted" style="margin-top:18px" id="ver"></p>
 </div></section>
 
@@ -112,6 +114,7 @@ h1{font-size:26px;margin-bottom:6px}
   <div id="rvGrid"></div>
   <div class="row" style="margin-top:20px"><button class="pri" id="share">Save or share all</button><button id="zip">Download as .zip</button></div>
   <div class="row" style="margin-top:10px"><button class="ghost" id="back">Back to shooting</button><button class="ghost" id="next">Next station</button></div>
+  <button class="danger" id="wipe2">Done for the day: clear all photos from this phone</button>
   <p class="note">Copy the photos to the laptop, then drag them into step 2 of the IR360 Wizard. The file names keep the shooting order: slate, Level 1–12, Up 1–12, Down 1–12, then the shot straight up.</p>
 </div></section>
 
@@ -119,7 +122,7 @@ h1{font-size:26px;margin-bottom:6px}
 
 <script>
 "use strict";
-const VERSION = "beta 1 (2026-12-10)";
+const VERSION = "beta 2 (2026-12-10)";
 const D = Math.PI / 180;
 const PROFILES = {
   // longFov: angle across the long side of the frame. S25 Ultra main camera: 24 mm equivalent, 4:3 -> 71.6 by 56.8 degrees
@@ -475,7 +478,7 @@ async function filesForShare() { const all = await dbAll(); return Object.keys(a
 async function shareAll() {
   const files = await filesForShare(); if (!files.length) { toast("No photos to save."); return; }
   if (navigator.canShare && navigator.canShare({ files })) {
-    try { await navigator.share({ files, title: S.st }); return; }
+    try { await navigator.share({ files, title: S.st }); markSaved(); return; }
     catch (e) { if (e.name === "AbortError") return; toast("Sharing that many photos failed; use Download as .zip.", 4000); return; }
   }
   zipAll();
@@ -498,6 +501,42 @@ async function zipAll() {
   const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
   const blob = new Blob([...parts, ...central, e.buffer], { type: "application/zip" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${S.st || "station"}_rig360.zip`; a.click();
+  markSaved();
+}
+
+// ---------- clearing the phone
+// Deletes every photo this page holds (the whole IndexedDB database) and the saved station names.
+// Files already saved to Downloads or the gallery are outside the page and are not touched.
+// The lens choice and the overlap fit are kept: they hold no photos and no place names.
+function markSaved() { store.set("rig360savedAt", String(Date.now())); }
+async function storedSummary() {
+  const all = await dbAll(), names = Object.keys(all), savedAt = +(store.get("rig360savedAt") || 0);
+  return { n: names.length, unsaved: names.filter(n => all[n].at > savedAt).length };
+}
+async function showStored() {
+  try { const { n } = await storedSummary(); $("#storeTxt").textContent = n ? `${n} photo${n === 1 ? " is" : "s are"} stored on this page.` : "No photos are stored on this page."; }
+  catch (e) { $("#storeTxt").textContent = "This page can't read its storage."; }
+}
+let wipeArmed = 0;
+async function wipeAll() {
+  const first = Date.now() - wipeArmed > 5000; wipeArmed = Date.now();
+  if (first) {
+    let n = 0, unsaved = 0; try { ({ n, unsaved } = await storedSummary()); } catch (e) {}
+    toast(n === 0 ? "No photos stored. Tap again to clear the station names too."
+      : unsaved ? `${unsaved} of ${n} photos haven't been saved or shared yet. Tap again to delete them anyway.`
+      : `Tap again to delete all ${n} photos from this page.`, 5000);
+    return;
+  }
+  wipeArmed = 0; stopCamera(); releaseWake();
+  try { DB.db && DB.db.close(); } catch (e) {}
+  const ok = await new Promise(r => {
+    const q = indexedDB.deleteDatabase("rig360capture");
+    q.onsuccess = () => r(true); q.onerror = () => r(false);
+    q.onblocked = () => toast("This page is open in another tab. Close it to finish clearing.", 6000);
+  });
+  ["rig360capture", "rig360last", "rig360savedAt"].forEach(k => store.del(k));
+  store.set("rig360wiped", ok ? "ok" : "failed");
+  location.reload();
 }
 
 // ---------- screen stays on while shooting
@@ -552,13 +591,22 @@ $("#zip").onclick = zipAll;
 $("#back").onclick = () => begin(S.guide, true);
 let armed = 0;
 $("#next").onclick = async () => {
-  if (Date.now() - armed > 4000) { armed = Date.now(); toast(`Tap again to clear ${S.st}'s photos from this page. Save them first.`, 4000); return; }
+  if (Date.now() - armed > 4000) {
+    armed = Date.now(); let unsaved = 0; try { ({ unsaved } = await storedSummary()); } catch (e) {}
+    toast(unsaved ? `${unsaved} photo${unsaved === 1 ? " isn't" : "s aren't"} saved yet. Tap again to clear them and start the next station.` : `Tap again to clear ${S.st}'s photos and start the next station.`, 4500);
+    return;
+  }
   await dbClear(); store.del("rig360capture"); location.reload();
 };
+$("#wipe").onclick = wipeAll;
+$("#wipe2").onclick = wipeAll;
 window.addEventListener("resize", () => { if ($("#shoot").classList.contains("on")) sizeGhost(); });
 // a keyboard-style Bluetooth shutter usually sends Enter or Space
 window.addEventListener("keydown", e => { if (!$("#shoot").classList.contains("on")) return; if (["AudioVolumeUp", "VolumeUp", "Enter", " "].includes(e.key)) { e.preventDefault(); shoot(); } });
+{ const w = store.get("rig360wiped"); store.del("rig360wiped");
+  if (w) setTimeout(() => toast(w === "ok" ? "Cleared. No photos from the stand are left on this page." : "Clearing failed. Try again, or clear this site's data in Chrome's settings.", 5000), 300); }
 dbOpen().then(async () => {
+  showStored();
   const st = loadState();
   if (st && st.st) {
     const n = Object.keys(await dbAll()).length;
