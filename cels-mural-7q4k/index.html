@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noimageindex">
+<meta name="googlebot" content="noindex, nofollow, noimageindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CELS stairwell mural in 360</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a field-trip guide, calm and plain.
+   IDEA: an outcrop log — the walls are the outcrop, the key is the measured section.
+   PICTURE: the 360 itself, edge to edge, with hop arrows on the stairs.
+   COLOUR and TYPE: slate night ground, the mural's layer colours as the only accents; Hanken Grotesk.
+   LAYOUT: title row, viewer, controls, then the layer key and notes. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#15181c);--ink:light-dark(#16191d,#e8eaed);--mute:light-dark(#5a6068,#9aa1aa);--line:light-dark(#d3d7dc,#2b3036);--chip:light-dark(#ffffff,#1e2228);--on:light-dark(#16191d,#e8eaed);--onink:light-dark(#ffffff,#15181c);--acc:#e0742f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:18px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(24px,3.4vw,36px);line-height:1.05;margin:0;font-weight:600;text-wrap:balance}
+.sub{color:var(--mute);margin:0;font-size:15px}
+</style>
+<header class="top">
+  <h1>CELS stairwell mural in 360</h1>
+  <p class="sub">Round 4 concept mock-up on the real 360 photos. Unofficial, for discussion only. Drag to look around; tap the faint dot where the other camera stood to move.</p>
+</header>
+
+<style>
+.stage{position:relative;height:min(70vh,740px);min-height:360px;background:#0c0e10;overflow:hidden}
+#pano{position:absolute;inset:0;transition:filter .55s ease}
+#pano.flush{filter:blur(10px) brightness(1.15)}
+.tag{position:absolute;right:12px;top:12px;z-index:3;background:rgba(12,14,16,.72);color:#fff;font-size:13px;padding:5px 10px;border-radius:999px;pointer-events:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#cfd3d8;font-size:15px;z-index:2;pointer-events:none}
+.hop{width:50px;height:50px;border-radius:50%;background:rgba(224,116,47,.38);border:2px solid rgba(255,255,255,.75);box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:pointer;display:grid;place-items:center;backdrop-filter:blur(2px);transition:background .2s}
+.hop svg{width:24px;height:24px;opacity:.9}
+.hop span{position:absolute;top:56px;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(12,14,16,.55);color:#fff;font:600 12px "Hanken Grotesk",sans-serif;padding:3px 8px;border-radius:6px;pointer-events:none;opacity:.85}
+.hop:hover{background:rgba(224,116,47,.85)}
+</style>
+<section class="stage" aria-label="360 view">
+  <div id="pano"></div>
+  <div class="load" id="load">Loading the 360…</div>
+  <div class="tag" id="tag">Mural · Floor 1</div>
+</section>
+
+<style>
+.ctl{padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;border-bottom:1px solid var(--line)}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{color:var(--mute);font-size:13px;margin-right:4px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+button:focus-visible{outline:3px solid #ff8a3d;outline-offset:2px}
+</style>
+<nav class="ctl" aria-label="View controls">
+  <div class="grp" role="group" aria-label="Show"><span>Show</span>
+    <button id="bMural" aria-pressed="true">Mural</button>
+    <button id="bToday" aria-pressed="false">Today</button>
+  </div>
+  <div class="grp" id="jumps" role="group" aria-label="Look at"><span>Look at</span></div>
+</nav>
+
+<style>
+.info{padding:clamp(22px,3vw,40px) max(4vw,16px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px;max-width:1240px}
+h2{font-size:20px;margin:0 0 10px;font-weight:600}
+.key{list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse;gap:6px}
+.key li{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center}
+.sw{height:24px;border-radius:5px;border:1px solid rgba(0,0,0,.15)}
+.key b{font-weight:600}.key small{display:block;color:var(--mute);font-size:13px}
+.key em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}
+.key li.mark .sw{background:repeating-linear-gradient(135deg,var(--acc) 0 4px,transparent 4px 8px)!important;border-color:var(--acc)}
+.key li.mark b{color:var(--acc)}
+.notes p{margin:0 0 10px;max-width:68ch}
+.notes .mute{color:var(--mute);font-size:14px}
+</style>
+<section class="info">
+  <div>
+    <h2>Floor 1 to floor 2, oldest at the bottom</h2>
+    <ul class="key" id="key"></ul>
+  </div>
+  <div class="notes">
+    <h2>How it reads</h2>
+    <p>The band starts beside the heater under the New Jersey board, turns the corner under the window and climbs under the handrail, then wraps the landing and climbs the side wall of flight 2 to the Ramapo fault, where it drifts to a stop at the marker at the top of the rail. Below the seam line that wall is now painted the same beige as the rest of the stairwell, on both floors; above the seam it stays olive.</p>
+    <p>The plaques read in order as you climb: 01 New Jersey board on floor 1; 02 The Great Gap at the foot of flight 1; 03 Delaware Water Gap on the landing beside the corner; round the corner, 04 Devonian Sea, 05 Ramapo Fault and 06 Newark Basin across the back wall; 07 Watchung Ridges, 08 66 Million Years Ago and 09 Glacial Lake Passaic stepping up the wall below the seam; and 10 Today: The Shore on its own above the fault marker, below the fire alarm. Each is drawn at 25 by 17.5 in, a little under the laser's 26.5 by 18.5 in bed, and hung level.</p>
+    <p>Both 360s now share one 3D layout, so anything you could see from both spots shows in both: looking up flight 1 from floor 1 you see The Great Gap, the edge of the Water Gap and the three back-wall plaques over the landing rail. The olive-wall plaques sit behind flight 2 from floor 1, so they only show from the landing.</p>
+    <p>Orange striped rows in the key are the markers: the great gap, the Taconic break and the Ramapo fault. Each has an orange 3D-printed time token stamped with its age, with a plain metal plate beside it. The plates, like the square on each plaque, are where the QR codes will go.</p>
+    <p class="mute">Concept mock-up, not a survey drawing. The band is flattened to a few paint colours per layer, as volunteers would paint it. Wall positions come from the baseboards in the photos, with an assumed 58 in camera height; the floor-1 and landing views were tied together from shared points (floor tiles, the heater, the landing light), so placements line up to within a few inches, not survey accuracy.</p>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js"></script>
+<script>
+{
+const LAYERS=[
+  ['#b9b3aa','Losee gneiss','Grey with dark wavy bands','Floor 1'],
+  ['#d8b4a0','Byram granite and pegmatite','Pink-buff veins through the gneiss','Floor 1'],
+  ['#eceae4','Franklin marble','White with black and red flecks','Floor 1'],
+  ['','The great gap','Over 400 million years missing','Foot of flight 1',1],
+  ['#cdb78f','Hardyston quartzite','Cambrian beach sand on the gneiss','Lower run'],
+  ['#8d8d88','Kittatinny dolomite','Grey with stromatolite domes','Lower run'],
+  ['#4e5a66','Jacksonburg limestone','Blue-grey with fossil shells','Lower run'],
+  ['#2f3236','Martinsburg slate','Near-black, steeply tilted','Lower run'],
+  ['','Taconic angular unconformity','Tilted slate cut flat by mountain-building','Landing',1],
+  ['#d9d6cf','Shawangunk quartzite','Light grey with white quartz pebbles','Landing'],
+  ['#7a2e2a','Bloomsburg red beds, Green Pond beside','Maroon; purple pebble rock','Upper run'],
+  ['#8e9193','Helderberg limestone','Brachiopod and coral fossils','Upper run'],
+  ['#2a2a2a','Onondaga and Marcellus','Grey limestone under black shale','Upper run'],
+  ['','Ramapo fault','Pangea splits, about 200 million years ago; 150 million years missing','Floor 2',1],
+  ['#3d6fa8','Today: the shore','One plaque above the fault marker, below the fire alarm','Top of rail']
+];
+document.getElementById('key').innerHTML=LAYERS.map(([c,n,d,w,m])=>`<li class="${m?'mark':''}"><span class="sw" style="background:${c||'transparent'}"></span><span><b>${n}</b><small>${d}</small></span><em>${w}</em></li>`).join('');
+
+const ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+const SPOTS={
+  f1:{name:'Floor 1',mural:'floor1_mural.jpg',today:'floor1_today.jpg',start:[-40,0,110],
+      hops:[{to:'sw',label:'To the landing',yaw:119,pitch:15,arrive:[55,-8,105]}],
+      jumps:[['NJ board',-68,10,95],['Under the window',10,-12,110],['Up the stairs',105,5,95],['Look up to the landing',112,24,55]]},
+  sw:{name:'Landing (floor 1.5)',mural:'stairwell_mural.jpg',today:'stairwell_today.jpg',start:[55,-8,105],
+      hops:[{to:'f1',label:'To floor 1',yaw:-28,pitch:-37,arrive:[-40,0,110],down:1}],
+      jumps:[['Flight 1',25,-18,105],['Landing walls',150,0,115],['Up flight 2',-110,12,100],['Top of the rail',-52,20,45]]}
+};
+let spot='f1',mode='mural',busy=false;
+const stage=document.getElementById('pano'),load=document.getElementById('load'),tag=document.getElementById('tag');
+
+function hopSpots(k){
+  return SPOTS[k].hops.map(h=>({pitch:h.pitch,yaw:h.yaw,cssClass:'hop',
+    createTooltipFunc:(div)=>{div.innerHTML=ARROW+'<span></span>';div.querySelector('span').textContent=h.label;if(h.down)div.querySelector('svg').style.transform='rotate(180deg)';div.setAttribute('role','button');div.setAttribute('aria-label',h.label)},
+    clickHandlerFunc:()=>hop(h)}));
+}
+const scenes={};
+for(const [k,s] of Object.entries(SPOTS)){
+  for(const m of ['mural','today']){
+    scenes[k+'_'+m]={type:'equirectangular',panorama:s[m],haov:360,vaov:180,yaw:s.start[0],pitch:s.start[1],hfov:s.start[2],minHfov:35,maxHfov:120,hotSpots:hopSpots(k)};
+  }
+}
+const v=pannellum.viewer('pano',{default:{firstScene:'f1_mural',autoLoad:true,sceneFadeDuration:450,showControls:true,compass:false},scenes});
+v.on('load',()=>{load.style.display='none';stage.classList.remove('flush');busy=false});
+v.on('error',e=>{load.textContent='The 360 did not load: '+String(e)});
+
+function paint(){
+  tag.textContent=(mode==='mural'?'Mural':'Today')+' · '+SPOTS[spot].name;
+  document.getElementById('bMural').setAttribute('aria-pressed',mode==='mural');
+  document.getElementById('bToday').setAttribute('aria-pressed',mode==='today');
+  const j=document.getElementById('jumps');
+  j.innerHTML='<span>Look at</span>'+SPOTS[spot].jumps.map((x,i)=>`<button data-j="${i}">${x[0]}</button>`).join('')+
+    SPOTS[spot].hops.map((h,i)=>`<button data-h="${i}">${h.label}</button>`).join('');
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function hop(h){
+  if(busy)return;busy=true;
+  const go=()=>{spot=h.to;paint();v.loadScene(spot+'_'+mode,h.arrive[1],h.arrive[0],h.arrive[2])};
+  if(reduce){go();return}
+  v.lookAt(h.pitch,h.yaw,40,650);           // zoom toward the arrow
+  setTimeout(()=>stage.classList.add('flush'),250);  // then blur it away
+  setTimeout(go,700);
+  setTimeout(()=>{stage.classList.remove('flush');busy=false},2600); // safety
+}
+function setMode(m){
+  if(m===mode)return;mode=m;
+  v.loadScene(spot+'_'+mode,v.getPitch(),v.getYaw(),v.getHfov());paint();
+}
+document.getElementById('bMural').addEventListener('click',()=>setMode('mural'));
+document.getElementById('bToday').addEventListener('click',()=>setMode('today'));
+document.getElementById('jumps').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.h!==undefined){hop(SPOTS[spot].hops[+b.dataset.h]);return}
+  const [,y,p,hf]=SPOTS[spot].jumps[+b.dataset.j];v.lookAt(p,y,hf,900);
+});
+document.addEventListener('keydown',e=>{if(e.key==='b'||e.key==='B')setMode(mode==='mural'?'today':'mural')});
+paint();
+}
+</script>
+</body>
+</html>
